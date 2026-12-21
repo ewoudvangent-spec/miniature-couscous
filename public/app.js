@@ -1,14 +1,15 @@
 const views = [
-  { id: 'overview', label: 'Groepsoverzicht' },
-  { id: 'quick', label: 'Snel beoordelen' },
-  { id: 'student', label: 'Leerling' },
-  { id: 'framework', label: 'Kader beheren' },
-  { id: 'reports', label: 'Rapporten' },
-  { id: 'io', label: 'Import & export' }
+  { id: 'groups', label: 'Groepen' },
+  { id: 'settings', label: 'Instellingen' },
+  { id: 'group', label: 'Groep' },
+  { id: 'group-report', label: 'Groepsrapport' },
+  { id: 'student-report', label: 'Leerlingenrapport' },
+  { id: 'student', label: 'Leerling' }
 ];
 
 const ui = {
   groupId: null,
+  groupReportLine: 'all',
   period: 1,
   quickGroupId: null,
   quickPeriod: 1,
@@ -26,7 +27,7 @@ const nav = document.querySelector('#main-nav');
 const undoButton = document.querySelector('#undo-button');
 const toast = document.querySelector('#toast');
 let data = null;
-let currentView = 'overview';
+let currentView = 'groups';
 let toastTimer = null;
 
 function escapeHtml(value) {
@@ -41,6 +42,28 @@ function escapeHtml(value) {
 
 function todayInput() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function formatDecimal(value) {
+  return value === null || value === undefined
+    ? '–'
+    : Number(value).toFixed(1).replace('.', ',');
+}
+
+function defaultSchoolYear() {
+  if (data.state.groups[0]) return data.state.groups[0].schoolYear;
+  const now = new Date();
+  const year = now.getFullYear();
+  const startYear = now.getMonth() >= 7 ? year : year - 1;
+  return `${startYear}-${startYear + 1}`;
+}
+
+function reportBarRow(label, value, className = '') {
+  const numeric = Number(value);
+  const width = value === null || value === undefined || !Number.isFinite(numeric)
+    ? 0
+    : Math.max(0, Math.min(100, (numeric / 5) * 100));
+  return `<div class="report-bar-row ${className}"><div class="report-bar-label">${escapeHtml(label)}</div><div class="report-bar-track"><div class="report-bar-fill" style="width:${width}%"></div></div><div class="report-bar-value">${formatDecimal(value)}</div></div>`;
 }
 
 function studentName(student) {
@@ -125,6 +148,8 @@ function showToast(message) {
 
 function ensureUi() {
   if (!groupById(ui.groupId)) ui.groupId = data.state.groups[0]?.id || null;
+  const reportLineIds = new Set(Object.values(data.kader.periodConfig).flat());
+  if (ui.groupReportLine !== 'all' && !reportLineIds.has(ui.groupReportLine)) ui.groupReportLine = 'all';
   if (!groupById(ui.quickGroupId)) ui.quickGroupId = data.state.groups[0]?.id || null;
   if (!studentById(ui.studentId)) ui.studentId = data.state.students[0]?.id || null;
   if (!groupById(ui.reportGroupId)) ui.reportGroupId = data.state.groups[0]?.id || null;
@@ -146,12 +171,8 @@ async function refresh() {
 }
 
 function renderNav() {
-  nav.innerHTML = views.map((view) =>
-    `<button type="button" class="${view.id === currentView ? 'active' : ''}" data-view="${view.id}">${view.label}</button>`
-  ).join('');
-  nav.querySelectorAll('button').forEach((button) => {
-    button.addEventListener('click', () => navigate(button.dataset.view));
-  });
+  nav.hidden = true;
+  nav.innerHTML = '';
 }
 
 function navigate(viewId) {
@@ -182,6 +203,154 @@ function studentOptions(selectedId, groupId = null) {
       const group = groupById(student.groupId);
       return `<option value="${escapeHtml(student.id)}" ${student.id === selectedId ? 'selected' : ''}>${escapeHtml(`${group?.name || ''} – ${studentName(student)}`)}</option>`;
     }).join('');
+}
+
+function renderGroups() {
+  const groups = data.state.groups.map((group) => {
+    const count = studentsForGroup(group.id).length;
+    return `<button type="button" class="group-card" data-group="${escapeHtml(group.id)}"><strong>${escapeHtml(group.name)}</strong><span>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</span><span>${count} leerlingen</span></button>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="card">
+      <h2>Groepen</h2>
+      <div class="group-grid">${groups || '<p class="muted">Nog geen groepen.</p>'}</div>
+    </section>
+    <section class="card">
+      <details>
+        <summary>Nieuwe groep importeren</summary>
+        <form id="import-group-form">
+          <div class="form-grid">
+            <label>Groepnaam<input id="import-group-name" required></label>
+            <label>Bouw<select id="import-group-build">${data.kader.builds.map((build) => `<option value="${escapeHtml(build)}">${escapeHtml(build)}</option>`).join('')}</select></label>
+            <label>Schooljaar<input id="import-group-school-year" value="${escapeHtml(defaultSchoolYear())}" required></label>
+            <label>Leerlingen-CSV (optioneel)<input type="file" id="import-group-file" accept=".csv,text/csv"></label>
+          </div>
+          <p class="muted">CSV-kolommen: voornaam;achternaam_initial</p>
+          <button type="submit" class="primary">Groep importeren</button>
+        </form>
+      </details>
+    </section>
+    <section class="card">
+      <h2>Instellingen</h2>
+      <p>Pas het kader aan en schrijf de niveaus om.</p>
+      <button type="button" id="open-settings" class="primary">Instellingen</button>
+    </section>`;
+  app.querySelectorAll('.group-card').forEach((button) => {
+    button.addEventListener('click', () => {
+      ui.groupId = button.dataset.group;
+      navigate('group');
+    });
+  });
+  app.querySelector('#open-settings').addEventListener('click', () => navigate('settings'));
+  app.querySelector('#import-group-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = app.querySelector('#import-group-file').files[0];
+    try {
+      const csv = file ? await file.text() : null;
+      const result = await api('/api/groups/import', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: app.querySelector('#import-group-name').value,
+          build: app.querySelector('#import-group-build').value,
+          schoolYear: app.querySelector('#import-group-school-year').value,
+          csv
+        })
+      });
+      ui.groupId = result.groupId;
+      await refresh();
+      showToast(`Groep geïmporteerd. ${result.imported} leerlingen toegevoegd.`);
+      renderGroups();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+}
+
+function renderGroupMenu() {
+  const group = groupById(ui.groupId);
+  if (!group) {
+    navigate('groups');
+    return;
+  }
+  app.innerHTML = `
+    <section class="card">
+      <a href="#groups" class="back-link">← Alle groepen</a>
+      <h2>${escapeHtml(group.name)}</h2>
+      <p>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</p>
+      <div class="menu-buttons">
+        <button type="button" id="open-group-report" class="primary">Groepsrapport</button>
+        <button type="button" id="open-student-report" class="secondary">Leerlingenrapport</button>
+      </div>
+    </section>`;
+  app.querySelector('#open-group-report').addEventListener('click', () => navigate('group-report'));
+  app.querySelector('#open-student-report').addEventListener('click', () => navigate('student-report'));
+}
+
+async function renderGroupReport() {
+  const group = groupById(ui.groupId);
+  const report = await api(`/api/groups/${encodeURIComponent(ui.groupId)}/report?line=${encodeURIComponent(ui.groupReportLine)}`);
+  const students = [...report.students].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  const rows = students.map((item) => {
+    const student = studentById(item.studentId);
+    return reportBarRow(studentName(student), item.score);
+  }).join('');
+  app.innerHTML = `
+    <section class="card">
+      <a href="#group" class="back-link">← ${escapeHtml(group.name)}</a>
+      <h2>Groepsrapport</h2>
+      <label>Weergave<select id="group-report-line">
+        <option value="all" ${ui.groupReportLine === 'all' ? 'selected' : ''}>Alle leerlijnen</option>
+        ${report.lines.map((line) => `<option value="${escapeHtml(line.lineId)}" ${ui.groupReportLine === line.lineId ? 'selected' : ''}>${escapeHtml(line.lineName)} (gem. ${formatDecimal(line.average)})</option>`).join('')}
+      </select></label>
+      <p class="class-summary">${escapeHtml(report.selectedLineName)} · klasgemiddelde: <strong>${formatDecimal(report.classAverage)}</strong></p>
+    </section>
+    <section class="card">
+      <div class="report-bars">${reportBarRow('Klasgemiddelde', report.classAverage, 'class-average')}${rows}</div>
+    </section>`;
+  app.querySelector('#group-report-line').addEventListener('change', (event) => {
+    ui.groupReportLine = event.target.value;
+    renderGroupReport().catch((error) => showToast(error.message));
+  });
+}
+
+function renderStudentReport() {
+  const group = groupById(ui.groupId);
+  const students = studentsForGroup(ui.groupId);
+  app.innerHTML = `
+    <section class="card">
+      <a href="#group" class="back-link">← ${escapeHtml(group.name)}</a>
+      <h2>Leerlingenrapport</h2>
+      <div class="student-report-list">
+        ${students.map((student) => `<button type="button" class="student-report-button" data-student="${escapeHtml(student.id)}">${escapeHtml(studentName(student))}</button>`).join('') || '<p class="muted">Geen leerlingen in deze groep.</p>'}
+      </div>
+    </section>`;
+  app.querySelectorAll('.student-report-button').forEach((button) => {
+    button.addEventListener('click', () => {
+      ui.studentId = button.dataset.student;
+      navigate('student');
+    });
+  });
+}
+
+async function renderStudentDetail() {
+  const progress = await api(`/api/students/${encodeURIComponent(ui.studentId)}/progress`);
+  const cards = progress.lines.map((line) => `
+    <section class="card">
+      <h3>${escapeHtml(line.lineName)}</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Niveau</th>${line.periods.map((period) => `<th>Periode ${period.period}</th>`).join('')}<th>Gemiddelde</th></tr></thead>
+          <tbody><tr><td>Score</td>${line.periods.map((period) => `<td>${period.level ?? '–'}</td>`).join('')}<td><strong>${formatDecimal(line.average)}</strong></td></tr></tbody>
+        </table>
+      </div>
+    </section>`).join('');
+  app.innerHTML = `
+    <section class="card">
+      <a href="#student-report" class="back-link">← Leerlingenrapport</a>
+      <h2>${escapeHtml(studentName(progress.student))}</h2>
+      <p>${escapeHtml(progress.group.name)} · totaal gemiddelde over alle perioden en leerlijnen: <strong>${formatDecimal(progress.overallAverage)}</strong></p>
+    </section>
+    ${cards || '<p class="muted">Geen leerlijnen beschikbaar.</p>'}`;
 }
 
 async function renderOverview() {
@@ -398,7 +567,8 @@ function renderFramework() {
   ).join('');
   app.innerHTML = `
     <section class="card">
-      <h2>Kader beheren</h2>
+      <a href="#groups" class="back-link">← Alle groepen</a>
+      <h2>Instellingen</h2>
       <label>Periode<select id="framework-period">${periodOptions(ui.frameworkPeriod)}</select></label>
       <fieldset>
         <legend>Gevolgde leerlijnen (2 of 3)</legend>
@@ -687,14 +857,15 @@ function renderImportExport() {
 
 async function renderCurrentView() {
   renderNav();
+  undoButton.hidden = currentView !== 'settings';
   app.innerHTML = '<p>Laden…</p>';
   try {
-    if (currentView === 'overview') await renderOverview();
-    if (currentView === 'quick') renderQuickAssess();
-    if (currentView === 'student') renderStudent();
-    if (currentView === 'framework') renderFramework();
-    if (currentView === 'reports') await renderReports();
-    if (currentView === 'io') renderImportExport();
+    if (currentView === 'groups') renderGroups();
+    if (currentView === 'settings') renderFramework();
+    if (currentView === 'group') renderGroupMenu();
+    if (currentView === 'group-report') await renderGroupReport();
+    if (currentView === 'student-report') renderStudentReport();
+    if (currentView === 'student') await renderStudentDetail();
   } catch (error) {
     app.innerHTML = `<div class="card error">${escapeHtml(error.message)}</div>`;
   }

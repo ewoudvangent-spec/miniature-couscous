@@ -126,6 +126,81 @@ export function buildGroupOverview(state, kader, groupId, period) {
   };
 }
 
+function getReportLines(kader) {
+  const tracked = new Set(Object.values(kader.periodConfig).flat());
+  return getEnabledLines(kader).filter((line) => tracked.has(line.id));
+}
+
+export function buildGroupReport(state, kader, groupId, selectedLineId = 'all') {
+  const group = getGroup(state, groupId);
+  if (!group) return null;
+  const students = getStudentsForGroup(state, groupId);
+  const lines = getReportLines(kader).map((line) => {
+    const studentAverages = students.map((student) => {
+      const assessments = getAssessmentsForStudent(state, student.id).filter((assessment) =>
+        assessment.learningLineId === line.id && assessment.schoolYear === group.schoolYear
+      );
+      return average(assessments.map((assessment) => assessment.level));
+    });
+    return {
+      lineId: line.id,
+      lineName: line.name,
+      average: average(studentAverages),
+      studentAverages
+    };
+  });
+  if (selectedLineId !== 'all' && !lines.some((line) => line.lineId === selectedLineId)) return null;
+  const selectedLines = selectedLineId === 'all'
+    ? lines
+    : lines.filter((line) => line.lineId === selectedLineId);
+  const studentReports = students.map((student, index) => ({
+    studentId: student.id,
+    score: average(selectedLines.map((line) => line.studentAverages[index]))
+  }));
+  const selectedLine = lines.find((line) => line.lineId === selectedLineId);
+  return {
+    group,
+    selectedLineId,
+    selectedLineName: selectedLineId === 'all' ? 'Alle leerlijnen' : selectedLine.lineName,
+    lines: lines.map((line) => ({
+      lineId: line.lineId,
+      lineName: line.lineName,
+      average: line.average
+    })),
+    students: studentReports,
+    classAverage: average(studentReports.map((student) => student.score))
+  };
+}
+
+export function buildStudentProgress(state, kader, studentId) {
+  const student = getStudent(state, studentId);
+  if (!student) return null;
+  const group = getGroup(state, student.groupId);
+  const lines = getReportLines(kader).map((line) => {
+    const periods = [1, 2, 3, 4].map((period) => {
+      const assessment = getLatestAssessment(state, {
+        studentId: student.id,
+        learningLineId: line.id,
+        period,
+        schoolYear: group.schoolYear
+      });
+      return { period, level: assessment?.level ?? null };
+    });
+    return {
+      lineId: line.id,
+      lineName: line.name,
+      periods,
+      average: average(periods.map((period) => period.level))
+    };
+  });
+  return {
+    student,
+    group,
+    lines,
+    overallAverage: average(lines.flatMap((line) => line.periods.map((period) => period.level)))
+  };
+}
+
 export function saveAssessment(state, input) {
   const level = Number(input.level);
   if (!Number.isInteger(level) || level < 1 || level > 5) {

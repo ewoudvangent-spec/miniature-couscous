@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import {
   REPORT_FORMS,
   buildGroupOverview,
+  buildGroupReport,
   buildReport,
+  buildStudentProgress,
   getEnabledLines,
   getGroup,
   getLine,
@@ -97,6 +99,31 @@ function validateLineContent(kader, line, input) {
   line.levels = levels;
 }
 
+function addStudentsToGroup(state, groupId, students) {
+  let imported = 0;
+  let skipped = 0;
+  for (const student of students) {
+    const duplicate = state.students.some((item) =>
+      item.groupId === groupId &&
+      item.firstName.toLowerCase() === student.firstName.toLowerCase() &&
+      item.lastInitial === student.lastInitial
+    );
+    if (duplicate) {
+      skipped += 1;
+      continue;
+    }
+    const slug = `${student.firstName}-${student.lastInitial}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    state.students.push({
+      id: `student-${groupId}-${slug}`,
+      groupId,
+      firstName: student.firstName,
+      lastInitial: student.lastInitial
+    });
+    imported += 1;
+  }
+  return { imported, skipped };
+}
+
 async function handleApi(req, res, storage, url) {
   const { pathname } = url;
   const method = req.method;
@@ -106,6 +133,23 @@ async function handleApi(req, res, storage, url) {
   }
   if (method === 'GET' && pathname === '/api/bootstrap') {
     sendJson(res, 200, bootstrap(storage));
+    return;
+  }
+  const groupReportMatch = pathname.match(/^\/api\/groups\/([^/]+)\/report$/);
+  if (method === 'GET' && groupReportMatch) {
+    const groupId = decodeURIComponent(groupReportMatch[1]);
+    const selectedLineId = url.searchParams.get('line') || 'all';
+    const report = buildGroupReport(storage.data, storage.kader, groupId, selectedLineId);
+    if (!report) throw httpError(404, 'Groep of leerlijn niet gevonden.');
+    sendJson(res, 200, report);
+    return;
+  }
+  const studentProgressMatch = pathname.match(/^\/api\/students\/([^/]+)\/progress$/);
+  if (method === 'GET' && studentProgressMatch) {
+    const studentId = decodeURIComponent(studentProgressMatch[1]);
+    const progress = buildStudentProgress(storage.data, storage.kader, studentId);
+    if (!progress) throw httpError(404, 'Leerling niet gevonden.');
+    sendJson(res, 200, progress);
     return;
   }
   const groupOverviewMatch = pathname.match(/^\/api\/groups\/([^/]+)\/overview$/);
@@ -143,6 +187,38 @@ async function handleApi(req, res, storage, url) {
     sendCsv(res, 'gymgrip-beoordelingen.csv', assessmentsToCsv(storage.data, storage.kader));
     return;
   }
+  if (method === 'POST' && pathname === '/api/groups/import') {
+    const input = await readJson(req);
+    const name = String(input.name || '').trim();
+    const build = String(input.build || '').trim();
+    const schoolYear = String(input.schoolYear || '').trim();
+    if (!name || !schoolYear) throw httpError(400, 'Groepnaam en schooljaar zijn verplicht.');
+    if (!storage.kader.builds.includes(build)) throw httpError(400, 'Onbekende bouw.');
+    let parsed = { students: [], errors: [] };
+    if (input.csv && String(input.csv).trim()) {
+      parsed = parseStudentCsv(input.csv);
+      if (!parsed.students.length) {
+        throw httpError(400, parsed.errors.join(' ') || 'Geen geldige leerlingen gevonden.');
+      }
+    }
+    let result;
+    storage.updateData((state) => {
+      if (state.groups.some((group) => group.name.toLowerCase() === name.toLowerCase() && group.schoolYear === schoolYear)) {
+        throw httpError(400, 'Deze groep bestaat al voor dit schooljaar.');
+      }
+      const slug = `${name}-${schoolYear}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'groep';
+      const group = { id: `group-${slug}`, name, build, schoolYear };
+      let counter = 2;
+      while (getGroup(state, group.id)) {
+        group.id = `group-${slug}-${counter}`;
+        counter += 1;
+      }
+      state.groups.push(group);
+      result = { groupId: group.id, ...addStudentsToGroup(state, group.id, parsed.students) };
+    });
+    sendJson(res, 200, { ok: true, ...result, errors: parsed.errors });
+    return;
+  }
   if (method === 'POST' && pathname === '/api/students/import') {
     const input = await readJson(req);
     if (!getGroup(storage.data, input.groupId)) throw httpError(404, 'Groep niet gevonden.');
@@ -150,30 +226,11 @@ async function handleApi(req, res, storage, url) {
     if (!parsed.students.length) {
       throw httpError(400, parsed.errors.join(' ') || 'Geen geldige leerlingen gevonden.');
     }
-    let imported = 0;
-    let skipped = 0;
+    let result;
     storage.updateData((state) => {
-      for (const student of parsed.students) {
-        const duplicate = state.students.some((item) =>
-          item.groupId === input.groupId &&
-          item.firstName.toLowerCase() === student.firstName.toLowerCase() &&
-          item.lastInitial === student.lastInitial
-        );
-        if (duplicate) {
-          skipped += 1;
-          continue;
-        }
-        const slug = `${student.firstName}-${student.lastInitial}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        state.students.push({
-          id: `student-${input.groupId}-${slug}`,
-          groupId: input.groupId,
-          firstName: student.firstName,
-          lastInitial: student.lastInitial
-        });
-        imported += 1;
-      }
+      result = addStudentsToGroup(state, input.groupId, parsed.students);
     });
-    sendJson(res, 200, { ok: true, imported, skipped, errors: parsed.errors });
+    sendJson(res, 200, { ok: true, ...result, errors: parsed.errors });
     return;
   }
   if (method === 'PUT' && pathname === '/api/kader/periods') {

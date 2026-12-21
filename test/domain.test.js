@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGroupOverview, buildReport, levelToGrade, setReportOverride } from '../server/domain.js';
+import { buildGroupOverview, buildGroupReport, buildReport, buildStudentProgress, levelToGrade, setReportOverride } from '../server/domain.js';
 
 function createState() {
   return {
@@ -132,4 +132,39 @@ test('het groepsoverzicht berekent gemiddelden en verschillen', () => {
   assert.equal(overview.students[0].average, 4);
   assert.equal(overview.students[0].levels[0].difference, 1);
   assert.equal(overview.students[1].levels[0].difference, -1);
+});
+
+test('groeps- en leerlingenrapporten berekenen scores en gemiddelden', () => {
+  const state = createState();
+  state.assessments[0].level = 4;
+  state.students.push({ id: 'student-2', groupId: 'group-1', firstName: 'Test', lastInitial: 'T' });
+  const makeAssessment = (studentId, learningLineId, period, level) => ({
+    id: `${studentId}|${learningLineId}|${period}|2025-2026`,
+    studentId,
+    learningLineId,
+    period,
+    schoolYear: '2025-2026',
+    level,
+    date: '2025-09-01',
+    note: '',
+    createdAt: '2025-09-01T10:00:00.000Z',
+    updatedAt: '2025-09-01T10:00:00.000Z'
+  });
+  state.assessments.push(
+    makeAssessment('student-1', 'balanceren', 2, 2),
+    makeAssessment('student-2', 'balanceren', 1, 2)
+  );
+  const reportKader = {
+    periodConfig: { 1: ['balanceren'], 2: ['balanceren'] },
+    featureFlags: {},
+    learningLines: [{ id: 'balanceren', name: 'Balanceren' }]
+  };
+  const groupReport = buildGroupReport(state, reportKader, 'group-1');
+  assert.equal(groupReport.students[0].score, 3);
+  assert.equal(groupReport.students[1].score, 2);
+  assert.equal(groupReport.classAverage, 2.5);
+  const progress = buildStudentProgress(state, reportKader, 'student-1');
+  assert.deepEqual(progress.lines[0].periods.map((period) => period.level), [4, 2, null, null]);
+  assert.equal(progress.lines[0].average, 3);
+  assert.equal(progress.overallAverage, 3);
 });

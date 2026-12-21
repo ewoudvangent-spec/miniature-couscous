@@ -1,6 +1,6 @@
 # Gymgrip
 
-Gymgrip is een werkend prototype van een leerlingvolgsysteem voor bewegingsonderwijs op de basisschool. De interface is Nederlandstalig en is gemaakt voor tablet en telefoon, met grote knoppen voor beoordelen in de gymzaal.
+Gymgrip is een lokaal leerlingvolgsysteem voor bewegingsonderwijs op de basisschool. De interface is Nederlandstalig en vereenvoudigd tot groepen, rapporten en instellingen.
 
 ## Starten
 
@@ -10,7 +10,9 @@ Vereiste: Node.js 20 of nieuwer. Er zijn geen packages of externe diensten nodig
 npm start
 ```
 
-Open `http://127.0.0.1:3000`. De server bindt standaard alleen aan loopback en is dus niet publiek bereikbaar. Gebruik `PORT=3100 npm start` als poort 3000 al bezet is.
+Op Windows kun je de app ook starten door dubbel te klikken op `start.bat` in de uitgepakte map.
+
+Open `http://127.0.0.1:3000`. De server bindt standaard alleen aan loopback. Gebruik `PORT=3100 npm start` als poort 3000 al bezet is.
 
 Tests draaien met:
 
@@ -18,50 +20,53 @@ Tests draaien met:
 npm test
 ```
 
+## Vereenvoudigde navigatie
+
+- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**.
+- Klik op een groep voor het menu met alleen **Groepsrapport** en **Leerlingenrapport**.
+- **Groepsrapport** toont een staafgrafiek met het klasgemiddelde en alle leerlingen. Je kiest tussen alle leerlijnen bij elkaar of één leerlijn.
+- **Leerlingenrapport** toont alle leerlingen. Klik op een leerling voor scores per periode, het gemiddelde per leerlijn en het totaal gemiddelde over alle perioden en leerlijnen.
+- **Instellingen** bevat kaderbeheer, feature flags en het schrijven van opdrachten en niveaubeschrijvingen. De knop voor het herstellen van de laatste wijziging is hier zichtbaar.
+
+De groepsrapporten gebruiken alle perioden in het schooljaar van de groep. Gemiddelden worden afgerond op één decimaal. Assessments zonder niveau tellen niet mee.
+
 ## Voorbeeldgegevens
 
-Bij de eerste start worden twee groepen (`4a` en `5a`) met elk tien verzonnen leerlingen aangemaakt. Ook bevat Balanceren in periode 1 voorbeeldbeoordelingen. Alle namen zijn fictief. Rapporten staan standaard op concept en zijn daarom verborgen.
+Bij de eerste start worden twee groepen (`4a` en `5a`) met elk tien verzonnen leerlingen aangemaakt. Balanceren in periode 1 bevat voorbeeldbeoordelingen. Alle namen zijn fictief.
+
+## Nieuwe groep importeren
+
+Op het startscherm kun je een groep importeren met:
+
+- groepnaam;
+- bouw (`3/4`, `5/6` of `7/8`);
+- schooljaar;
+- optioneel een CSV-bestand met leerlingen.
+
+CSV-kolommen: `voornaam;achternaam_initial`, bijvoorbeeld `Noah;J`. Een kopregel is optioneel. Duplicaten binnen de groep worden overgeslagen.
 
 ## Structuur van de code
 
-- `kader.json`: alle kaderinhoud, periodieke leerlijnen, bouwniveaus en feature flags. Deze inhoud staat niet in de interfacecode.
-- `server/domain.js`: pure domeinlogica voor assessments, niveaus, cijfers en rapportzichtbaarheid.
-- `server/storage.js`: lokale JSON-opslag en het herstellen van laatste wijzigingen.
+- `kader.json`: kaderinhoud, periodieke leerlijnen, bouwniveaus en feature flags.
+- `server/domain.js`: domeinlogica voor assessments, groepsrapporten, leerlingenrapporten, cijfers en rapportzichtbaarheid.
+- `server/storage.js`: lokale JSON-opslag en herstel van laatste wijzigingen.
 - `server/app.js`: lokale HTTP-API en statische bestanden.
 - `server/csv.js`: CSV-import en -export.
 - `server/seed.js`: fictieve startgegevens.
-- `public/`: de responsive interface in HTML, CSS en JavaScript.
-- `data/data.json`: lokaal opgeslagen groepen, leerlingen, assessments en rapportinstellingen.
-- `data/history.json`: tot 20 herstelpunten voor de knop **Herstel laatste wijziging**.
+- `public/`: de vereenvoudigde responsive interface.
+- `data/data.json`: groepen, leerlingen, assessments en rapportinstellingen.
+- `data/history.json`: tot 20 herstelpunten.
 
 ## Gemaakte keuzes
 
-- Gekozen voor een dependency-vrije Node.js-server met een eenvoudige JavaScript-interface in plaats van Vite en React. Dit houdt het prototype offline, klein en direct-startbaar.
-- Opslag is een lokaal JSON-bestand, niet SQLite en niet de cloud. Leerlinggegevens verlaten het apparaat niet.
-- Bij **Snel beoordelen** is ook een periodekeuze toegevoegd, omdat een assessment een periode nodig heeft. De groep levert het schooljaar.
-- Een niveau is het enige verplichte veld. Datum vult automatisch met vandaag en een opmerking is optioneel via de knop **Opmerking**.
-- Wijzigingen worden direct opgeslagen. De laatste 20 wijzigingen kunnen via **Herstel laatste wijziging** worden teruggedraaid.
-- Het schooljaar loopt van augustus tot en met juli en wordt bij nieuwe voorbeeldgegevens automatisch bepaald.
-- Het groepsoverzicht toont per leerlijn het klasgemiddelde, een totaal gemiddelde en bij elke leerling het verschil met het gemiddelde van die leerlijn. Gemiddelden zijn afgerond op één decimaal; assessments zonder niveau tellen niet mee.
-- Rapporten zijn standaard verborgen. De docent kan een leerling of hele groep beschikbaar zetten, optioneel met een startdatum. Een instelling op leerlingniveau heeft voorrang op de groepsinstelling.
-- De standaardcijferomrekening is niveau 1 = 5, 2 = 6, 3 = 7, 4 = 8 en 5 = 9. Deze is aanpasbaar in **Rapporten**.
-- De extra leerlijnen Werkhouding, Samen bewegen en Bewegen en regelen hebben een feature flag in `kader.json` en staan standaard uit.
-- Er is geen inlog. De API is apart van de interface en opslag gestructureerd, zodat later authenticatie kan worden toegevoegd.
+- Dependency-vrije Node.js-server met een eenvoudige JavaScript-interface in plaats van Vite en React.
+- Lokale JSON-opslag; leerlinggegevens verlaten het apparaat niet.
+- De zichtbare interface is vereenvoudigd tot groepen, rapporten en instellingen. De assessment-API en lokale gegevens blijven behouden voor latere uitbreiding.
+- Er is geen inlog. De API is apart van interface en opslag gestructureerd, zodat later authenticatie kan worden toegevoegd.
+- Extra leerlijnen Werkhouding, Samen bewegen en Bewegen en regelen hebben een feature flag in `kader.json` en staan standaard uit.
 
 ## Kader aanpassen
 
-Open **Kader beheren** om per periode 2 of 3 leerlijnen te kiezen en opdrachten en niveaubeschrijvingen per bouw te bewerken. De overige leerlijnen hebben al dezelfde lege structuur als Balanceren.
+Open **Instellingen** om per periode 2 of 3 leerlijnen te kiezen en opdrachten en niveaubeschrijvingen per bouw te bewerken. Je kunt ook `kader.json` direct bewerken en de server herstarten.
 
-Je kunt ook `kader.json` direct bewerken. Herstart de server na handmatige wijzigingen. Per periode staat in `periodConfig` een array met 2 of 3 leerlijn-IDs. Per leerlijn en bouw staan `assignments` en vijf niveaubeschrijvingen in `levels`.
-
-## Import en export
-
-Voor leerlingenimport gebruik je CSV met de kolommen `voornaam;achternaam_initial`, bijvoorbeeld:
-
-```csv
-voornaam;achternaam_initial
-Noah;J
-Saar;M
-```
-
-Een kopregel is optioneel en komma's werken ook. Duplicaten binnen dezelfde groep worden overgeslagen. Alle assessments zijn te exporteren als CSV via **Import & export**. Een beschikbaar rapport heeft ook een eigen CSV-export en afdrukweergave.
+Per periode staat in `periodConfig` een array met 2 of 3 leerlijn-IDs. Per leerlijn en bouw staan `assignments` en vijf niveaubeschrijvingen in `levels`.
