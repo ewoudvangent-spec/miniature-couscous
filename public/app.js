@@ -184,16 +184,29 @@ function studentOptions(selectedId, groupId = null) {
     }).join('');
 }
 
-function renderOverview() {
+async function renderOverview() {
   const group = groupById(ui.groupId);
-  const lines = trackedLines(ui.period);
-  const students = studentsForGroup(ui.groupId);
-  const rows = students.map((student) => {
-    const cells = lines.map((line) => {
-      const assessment = latestFor(student.id, line.id, ui.period, group.schoolYear);
-      return `<td>${assessment ? `<span class="level-badge">${assessment.level}</span>` : '<span class="muted">–</span>'}</td>`;
+  const overview = await api(`/api/groups/${encodeURIComponent(ui.groupId)}/overview?period=${ui.period}`);
+  const formatDecimal = (value) => value === null || value === undefined
+    ? '–'
+    : Number(value).toFixed(1).replace('.', ',');
+  const formatDifference = (value) => {
+    if (value === null || value === undefined) return '';
+    const rounded = Number(Number(value).toFixed(1));
+    if (rounded === 0) return '0';
+    return `${rounded > 0 ? '+' : ''}${String(rounded).replace('.', ',')}`;
+  };
+  const lines = overview.lines;
+  const students = overview.students;
+  const classRow = `<tr class="class-average-row"><td>Klasgemiddelde</td>${lines.map((line) => `<td>${formatDecimal(line.average)}</td>`).join('')}<td>${formatDecimal(overview.classAverage)}</td></tr>`;
+  const rows = students.map((item) => {
+    const student = studentById(item.studentId);
+    const cells = item.levels.map((cell) => {
+      if (cell.level === null) return '<td><span class="muted">–</span></td>';
+      const comparisonClass = cell.difference > 0 ? 'above' : cell.difference < 0 ? 'below' : 'equal';
+      return `<td><span class="level-badge">${cell.level}</span> <span class="comparison ${comparisonClass}">${formatDifference(cell.difference)}</span></td>`;
     }).join('');
-    return `<tr><td>${escapeHtml(studentName(student))}</td>${cells}</tr>`;
+    return `<tr><td>${escapeHtml(studentName(student))}</td>${cells}<td><strong>${formatDecimal(item.average)}</strong></td></tr>`;
   }).join('');
   app.innerHTML = `
     <section class="card">
@@ -204,23 +217,24 @@ function renderOverview() {
       </div>
     </section>
     <section class="card">
-      <h3>${escapeHtml(group?.name || '')} · periode ${ui.period}</h3>
+      <h3>${escapeHtml(group?.name || overview.group.name)} · periode ${ui.period}</h3>
+      <p class="class-summary">Klasgemiddelde over alle gevolgde leerlijnen: <strong>${formatDecimal(overview.classAverage)}</strong></p>
       ${students.length && lines.length ? `
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Leerling</th>${lines.map((line) => `<th>${escapeHtml(line.name)}</th>`).join('')}</tr></thead>
-            <tbody>${rows}</tbody>
+            <thead><tr><th>Leerling</th>${lines.map((line) => `<th>${escapeHtml(line.lineName)}</th>`).join('')}<th>Gem.</th></tr></thead>
+            <tbody>${classRow}${rows}</tbody>
           </table>
         </div>` : '<p class="muted">Geen leerlingen of gevolgde leerlijnen.</p>'}
-      <p class="muted">Getoond wordt het niveau in de gekozen periode en het schooljaar van de groep.</p>
+      <p class="muted">Bij elk niveau staat het verschil met het gemiddelde van die leerlijn. Gemiddelden zijn afgerond op één decimaal.</p>
     </section>`;
   app.querySelector('#overview-group').addEventListener('change', (event) => {
     ui.groupId = event.target.value;
-    renderOverview();
+    renderOverview().catch((error) => showToast(error.message));
   });
   app.querySelector('#overview-period').addEventListener('change', (event) => {
     ui.period = Number(event.target.value);
-    renderOverview();
+    renderOverview().catch((error) => showToast(error.message));
   });
 }
 
@@ -675,7 +689,7 @@ async function renderCurrentView() {
   renderNav();
   app.innerHTML = '<p>Laden…</p>';
   try {
-    if (currentView === 'overview') renderOverview();
+    if (currentView === 'overview') await renderOverview();
     if (currentView === 'quick') renderQuickAssess();
     if (currentView === 'student') renderStudent();
     if (currentView === 'framework') renderFramework();

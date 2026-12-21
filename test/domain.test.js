@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReport, levelToGrade, setReportOverride } from '../server/domain.js';
+import { buildGroupOverview, buildReport, levelToGrade, setReportOverride } from '../server/domain.js';
 
 function createState() {
   return {
@@ -94,4 +94,42 @@ test('een toekomstige beschikbaarheidsdatum houdt het rapport verborgen', () => 
   });
   assert.equal(buildReport(state, kader, 'student-1', '2025-09-15').visible, false);
   assert.equal(buildReport(state, kader, 'student-1', '2025-10-01').visible, true);
+});
+
+test('het groepsoverzicht berekent gemiddelden en verschillen', () => {
+  const state = createState();
+  state.assessments[0].level = 5;
+  state.students.push({ id: 'student-2', groupId: 'group-1', firstName: 'Test', lastInitial: 'T' });
+  const makeAssessment = (studentId, learningLineId, level) => ({
+    id: `${studentId}|${learningLineId}|1|2025-2026`,
+    studentId,
+    learningLineId,
+    period: 1,
+    schoolYear: '2025-2026',
+    level,
+    date: '2025-09-01',
+    note: '',
+    createdAt: '2025-09-01T10:00:00.000Z',
+    updatedAt: '2025-09-01T10:00:00.000Z'
+  });
+  state.assessments.push(
+    makeAssessment('student-1', 'lijnbal', 3),
+    makeAssessment('student-2', 'balanceren', 3),
+    makeAssessment('student-2', 'lijnbal', 1)
+  );
+  const overviewKader = {
+    periodConfig: { 1: ['balanceren', 'lijnbal'] },
+    featureFlags: {},
+    learningLines: [
+      { id: 'balanceren', name: 'Balanceren' },
+      { id: 'lijnbal', name: 'Lijnbal' }
+    ]
+  };
+  const overview = buildGroupOverview(state, overviewKader, 'group-1', 1);
+  assert.equal(overview.lines[0].average, 4);
+  assert.equal(overview.lines[1].average, 2);
+  assert.equal(overview.classAverage, 3);
+  assert.equal(overview.students[0].average, 4);
+  assert.equal(overview.students[0].levels[0].difference, 1);
+  assert.equal(overview.students[1].levels[0].difference, -1);
 });

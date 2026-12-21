@@ -67,6 +67,65 @@ export function getLatestAssessment(state, { studentId, learningLineId, period, 
   return matches.at(-1) || null;
 }
 
+function average(values) {
+  const valid = values.filter((value) => Number.isFinite(value));
+  if (!valid.length) return null;
+  return Math.round((valid.reduce((sum, value) => sum + value, 0) / valid.length) * 10) / 10;
+}
+
+export function buildGroupOverview(state, kader, groupId, period) {
+  const group = getGroup(state, groupId);
+  if (!group) return null;
+  const enabledIds = getEnabledLines(kader).map((line) => line.id);
+  const lines = getTrackedLineIds(kader, period)
+    .map((lineId) => getLine(kader, lineId))
+    .filter((line) => line && enabledIds.includes(line.id));
+  const students = getStudentsForGroup(state, groupId);
+  const lineOverview = lines.map((line) => {
+    const levels = students.map((student) =>
+      getLatestAssessment(state, {
+        studentId: student.id,
+        learningLineId: line.id,
+        period,
+        schoolYear: group.schoolYear
+      })?.level
+    );
+    return { lineId: line.id, lineName: line.name, average: average(levels) };
+  });
+  const studentOverview = students.map((student) => {
+    const levels = lines.map((line) => {
+      const assessment = getLatestAssessment(state, {
+        studentId: student.id,
+        learningLineId: line.id,
+        period,
+        schoolYear: group.schoolYear
+      });
+      const classAverage = lineOverview.find((item) => item.lineId === line.id).average;
+      const level = assessment?.level ?? null;
+      return {
+        lineId: line.id,
+        level,
+        classAverage,
+        difference: level !== null && classAverage !== null
+          ? Math.round((level - classAverage) * 10) / 10
+          : null
+      };
+    });
+    return {
+      studentId: student.id,
+      levels,
+      average: average(levels.map((item) => item.level))
+    };
+  });
+  return {
+    group,
+    period: Number(period),
+    lines: lineOverview,
+    students: studentOverview,
+    classAverage: average(lineOverview.map((line) => line.average))
+  };
+}
+
 export function saveAssessment(state, input) {
   const level = Number(input.level);
   if (!Number.isInteger(level) || level < 1 || level > 5) {

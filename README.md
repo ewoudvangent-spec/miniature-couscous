@@ -42,6 +42,7 @@ Bij de eerste start worden twee groepen (`4a` en `5a`) met elk tien verzonnen le
 - Een niveau is het enige verplichte veld. Datum vult automatisch met vandaag en een opmerking is optioneel via de knop **Opmerking**.
 - Wijzigingen worden direct opgeslagen. De laatste 20 wijzigingen kunnen via **Herstel laatste wijziging** worden teruggedraaid.
 - Het schooljaar loopt van augustus tot en met juli en wordt bij nieuwe voorbeeldgegevens automatisch bepaald.
+- Het groepsoverzicht toont per leerlijn het klasgemiddelde, een totaal gemiddelde en bij elke leerling het verschil met het gemiddelde van die leerlijn. Gemiddelden zijn afgerond op één decimaal; assessments zonder niveau tellen niet mee.
 - Rapporten zijn standaard verborgen. De docent kan een leerling of hele groep beschikbaar zetten, optioneel met een startdatum. Een instelling op leerlingniveau heeft voorrang op de groepsinstelling.
 - De standaardcijferomrekening is niveau 1 = 5, 2 = 6, 3 = 7, 4 = 8 en 5 = 9. Deze is aanpasbaar in **Rapporten**.
 - De extra leerlijnen Werkhouding, Samen bewegen en Bewegen en regelen hebben een feature flag in `kader.json` en staan standaard uit.

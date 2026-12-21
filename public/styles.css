@@ -203,6 +203,33 @@ th {
   font-weight: 800;
 }
 
+.class-average-row {
+  background: #eef3f8;
+  font-weight: 800;
+}
+
+.class-summary {
+  font-size: 1.1rem;
+}
+
+.comparison {
+  display: inline-block;
+  min-width: 3.5rem;
+  font-weight: 800;
+}
+
+.comparison.above {
+  color: var(--success);
+}
+
+.comparison.below {
+  color: #b42318;
+}
+
+.comparison.equal {
+  color: var(--muted);
+}
+
 .muted {
   color: var(--muted);
 }

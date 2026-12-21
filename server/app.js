@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   REPORT_FORMS,
+  buildGroupOverview,
   buildReport,
   getEnabledLines,
   getGroup,
@@ -105,6 +106,16 @@ async function handleApi(req, res, storage, url) {
   }
   if (method === 'GET' && pathname === '/api/bootstrap') {
     sendJson(res, 200, bootstrap(storage));
+    return;
+  }
+  const groupOverviewMatch = pathname.match(/^\/api\/groups\/([^/]+)\/overview$/);
+  if (method === 'GET' && groupOverviewMatch) {
+    const groupId = decodeURIComponent(groupOverviewMatch[1]);
+    const period = Number(url.searchParams.get('period') || 1);
+    if (!storage.kader.periods.includes(period)) throw httpError(400, 'Onbekende periode.');
+    const overview = buildGroupOverview(storage.data, storage.kader, groupId, period);
+    if (!overview) throw httpError(404, 'Groep niet gevonden.');
+    sendJson(res, 200, overview);
     return;
   }
   if (method === 'POST' && pathname === '/api/undo') {
