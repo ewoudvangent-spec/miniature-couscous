@@ -147,7 +147,8 @@ button:disabled {
   text-align: left;
   color: #17202a;
   background: #eef3f8;
-  border-color: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
 .group-card:hover {
@@ -157,6 +158,25 @@ button:disabled {
 .group-card span {
   color: var(--muted);
   font-weight: 400;
+}
+
+.group-open {
+  display: grid;
+  gap: 0.35rem;
+  min-height: auto;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+.group-open:hover {
+  background: transparent;
+}
+
+.assess-group {
+  margin-top: 0.75rem;
 }
 
 .menu-buttons {

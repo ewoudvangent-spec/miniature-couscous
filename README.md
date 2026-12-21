@@ -22,7 +22,7 @@ npm test
 
 ## Vereenvoudigde navigatie
 
-- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**.
+- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**. Bij elke groep staat een aparte knop **Beoordelen** die snel beoordelen opent met die groep al gekozen.
 - Klik op een groep voor het menu met alleen **Groepsrapport** en **Leerlingenrapport**.
 - **Groepsrapport** toont een staafgrafiek met het klasgemiddelde en alle leerlingen. Je kiest tussen alle leerlijnen bij elkaar of één leerlijn.
 - **Leerlingenrapport** toont alle leerlingen. Klik op een leerling voor scores per periode, het gemiddelde per leerlijn en het totaal gemiddelde over alle perioden en leerlijnen.

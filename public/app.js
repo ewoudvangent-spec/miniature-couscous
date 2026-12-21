@@ -4,7 +4,8 @@ const views = [
   { id: 'group', label: 'Groep' },
   { id: 'group-report', label: 'Groepsrapport' },
   { id: 'student-report', label: 'Leerlingenrapport' },
-  { id: 'student', label: 'Leerling' }
+  { id: 'student', label: 'Leerling' },
+  { id: 'quick', label: 'Snel beoordelen' }
 ];
 
 const ui = {
@@ -205,10 +206,16 @@ function studentOptions(selectedId, groupId = null) {
     }).join('');
 }
 
+function startAssessment() {
+  ui.quickGroupId = ui.groupId;
+  ensureUi();
+  navigate('quick');
+}
+
 function renderGroups() {
   const groups = data.state.groups.map((group) => {
     const count = studentsForGroup(group.id).length;
-    return `<button type="button" class="group-card" data-group="${escapeHtml(group.id)}"><strong>${escapeHtml(group.name)}</strong><span>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</span><span>${count} leerlingen</span></button>`;
+    return `<div class="group-card"><button type="button" class="group-open" data-group="${escapeHtml(group.id)}"><strong>${escapeHtml(group.name)}</strong><span>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</span><span>${count} leerlingen</span></button><button type="button" class="secondary assess-group" data-group="${escapeHtml(group.id)}">Beoordelen</button></div>`;
   }).join('');
   app.innerHTML = `
     <section class="card">
@@ -235,10 +242,16 @@ function renderGroups() {
       <p>Pas het kader aan en schrijf de niveaus om.</p>
       <button type="button" id="open-settings" class="primary">Instellingen</button>
     </section>`;
-  app.querySelectorAll('.group-card').forEach((button) => {
+  app.querySelectorAll('.group-open').forEach((button) => {
     button.addEventListener('click', () => {
       ui.groupId = button.dataset.group;
       navigate('group');
+    });
+  });
+  app.querySelectorAll('.assess-group').forEach((button) => {
+    button.addEventListener('click', () => {
+      ui.groupId = button.dataset.group;
+      startAssessment();
     });
   });
   app.querySelector('#open-settings').addEventListener('click', () => navigate('settings'));
@@ -437,6 +450,7 @@ function renderQuickAssess() {
   }).join('');
   app.innerHTML = `
     <section class="card">
+      <a href="#groups" class="back-link">← Alle groepen</a>
       <h2>Snel beoordelen</h2>
       <div class="filters">
         <label>Groep<select id="quick-group">${groupOptions(ui.quickGroupId)}</select></label>
@@ -863,6 +877,7 @@ async function renderCurrentView() {
     if (currentView === 'groups') renderGroups();
     if (currentView === 'settings') renderFramework();
     if (currentView === 'group') renderGroupMenu();
+    if (currentView === 'quick') renderQuickAssess();
     if (currentView === 'group-report') await renderGroupReport();
     if (currentView === 'student-report') renderStudentReport();
     if (currentView === 'student') await renderStudentDetail();
