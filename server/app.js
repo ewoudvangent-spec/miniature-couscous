@@ -184,7 +184,7 @@ async function handleApi(req, res, storage, url) {
     return;
   }
   if (method === 'GET' && pathname === '/api/assessments/export') {
-    sendCsv(res, 'gymgrip-beoordelingen.csv', assessmentsToCsv(storage.data, storage.kader));
+    sendCsv(res, 'cousmetrics-beoordelingen.csv', assessmentsToCsv(storage.data, storage.kader));
     return;
   }
   if (method === 'POST' && pathname === '/api/groups/import') {
@@ -317,7 +317,7 @@ async function handleApi(req, res, storage, url) {
     if (!report) throw httpError(404, 'Leerling niet gevonden.');
     if (reportMatch[2]) {
       if (!report.visible) throw httpError(403, 'Dit rapport is nog niet beschikbaar.');
-      sendCsv(res, `gymgrip-rapport-${studentId}.csv`, reportToCsv(report));
+      sendCsv(res, `cousmetrics-rapport-${studentId}.csv`, reportToCsv(report));
     } else {
       sendJson(res, 200, report);
     }

@@ -1,14 +1,17 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #17202a;
-  background: #f3f6f8;
-  --primary: #1565c0;
-  --primary-dark: #0d47a1;
-  --success: #2e7d32;
-  --border: #cbd5df;
-  --muted: #5d6b78;
+  color: #123c69;
+  background: #eaf6ff;
+  --primary: #f97316;
+  --primary-dark: #c2410c;
+  --success: #0e7490;
+  --border: #b9ddf5;
+  --muted: #52718a;
   --card: #ffffff;
+  --orange: #f97316;
+  --blue: #1565c0;
+  --light-blue: #e0f2fe;
 }
 
 * {
@@ -22,6 +25,7 @@
 body {
   margin: 0;
   min-width: 320px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #dff2ff 50%, #f0f9ff 100%);
 }
 
 button,
@@ -53,7 +57,8 @@ button:disabled {
 
 .primary {
   color: #fff;
-  background: var(--primary);
+  background: var(--orange);
+  box-shadow: 0 4px 10px rgb(249 115 22 / 20%);
 }
 
 .primary:hover {
@@ -61,15 +66,15 @@ button:disabled {
 }
 
 .secondary {
-  color: #17202a;
-  background: #fff;
-  border-color: var(--border);
+  color: #123c69;
+  background: var(--light-blue);
+  border-color: #9ed4f5;
 }
 
 .danger {
-  color: #8b1e1e;
-  background: #fff;
-  border-color: #d99a9a;
+  color: #c2410c;
+  background: #fff7ed;
+  border-color: #fdba74;
 }
 
 .app-header {
@@ -79,8 +84,9 @@ button:disabled {
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1rem clamp(1rem, 4vw, 2.5rem);
-  color: #fff;
-  background: #123c69;
+  color: #123c69;
+  background: linear-gradient(135deg, #dff2ff, #bfe6ff);
+  border-bottom: 1px solid #b9ddf5;
 }
 
 .app-header h1,
@@ -90,7 +96,35 @@ button:disabled {
 
 .app-header p {
   margin-top: 0.25rem;
-  opacity: 0.85;
+  opacity: 1;
+  font-weight: 600;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  color: #fff;
+  background: var(--orange);
+  box-shadow: 0 6px 14px rgb(249 115 22 / 25%);
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: -0.08em;
+  transform: rotate(-4deg);
+}
+
+.app-header h1 {
+  font-family: "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.8rem;
+  letter-spacing: -0.03em;
 }
 
 #main-nav {
@@ -103,8 +137,8 @@ button:disabled {
 }
 
 #main-nav button {
-  color: #17202a;
-  background: #eef3f8;
+  color: #123c69;
+  background: var(--light-blue);
   border-color: transparent;
 }
 
@@ -124,7 +158,7 @@ button:disabled {
   padding: 1rem;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
   box-shadow: 0 2px 8px rgb(23 32 42 / 6%);
 }
 
@@ -145,14 +179,14 @@ button:disabled {
   min-height: 120px;
   padding: 1rem;
   text-align: left;
-  color: #17202a;
-  background: #eef3f8;
+  color: #123c69;
+  background: linear-gradient(135deg, #e0f2fe, #f0f9ff);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
 }
 
 .group-card:hover {
-  background: #dfeaf5;
+  background: #dff2ff;
 }
 
 .group-card span {
@@ -194,7 +228,7 @@ button:disabled {
 .back-link {
   display: inline-block;
   margin-bottom: 0.75rem;
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 700;
   text-decoration: none;
 }
@@ -208,8 +242,8 @@ button:disabled {
 .student-report-button {
   min-height: 56px;
   text-align: left;
-  color: #17202a;
-  background: #eef3f8;
+  color: #123c69;
+  background: var(--light-blue);
   border-color: var(--border);
 }
 
@@ -238,7 +272,7 @@ button:disabled {
   grid-column: 1 / -1;
   height: 28px;
   overflow: hidden;
-  background: #eef3f8;
+  background: var(--light-blue);
   border-radius: 6px;
 }
 
@@ -275,7 +309,7 @@ input,
 textarea {
   width: 100%;
   padding: 0.65rem;
-  color: #17202a;
+  color: #123c69;
   background: #fff;
   border: 1px solid #9eabb8;
   border-radius: 8px;
@@ -317,7 +351,7 @@ td {
 }
 
 th {
-  background: #eef3f8;
+  background: var(--light-blue);
 }
 
 .level-badge {
@@ -327,12 +361,12 @@ th {
   min-height: 42px;
   border-radius: 50%;
   color: #fff;
-  background: var(--success);
+  background: var(--blue);
   font-weight: 800;
 }
 
 .class-average-row {
-  background: #eef3f8;
+  background: var(--light-blue);
   font-weight: 800;
 }
 
@@ -398,16 +432,16 @@ th {
 .level-button {
   min-height: 56px;
   padding: 0.4rem;
-  color: #17202a;
-  background: #eef3f8;
-  border-color: #9eabb8;
+  color: #123c69;
+  background: var(--light-blue);
+  border-color: #9ed4f5;
   font-size: 1.25rem;
 }
 
 .level-button.active {
   color: #fff;
-  background: var(--success);
-  border-color: var(--success);
+  background: var(--orange);
+  border-color: var(--orange);
 }
 
 .row-actions {
@@ -426,7 +460,7 @@ summary {
   padding: 0.65rem;
   cursor: pointer;
   font-weight: 800;
-  background: #eef3f8;
+  background: var(--light-blue);
   border-radius: 8px;
 }
 
@@ -465,7 +499,7 @@ details[open] summary {
   align-items: flex-end;
   justify-content: center;
   height: 130px;
-  background: #eef3f8;
+  background: var(--light-blue);
   border-radius: 8px 8px 0 0;
 }
 
@@ -512,7 +546,7 @@ details[open] summary {
   margin: auto;
   padding: 0.9rem 1rem;
   color: #fff;
-  background: #17202a;
+  background: #123c69;
   border-radius: 10px;
   opacity: 0;
   pointer-events: none;
@@ -566,4 +600,54 @@ details[open] summary {
     box-shadow: none;
     border: 0;
   }
+}
+
+.line-chart {
+  overflow-x: auto;
+}
+
+.line-chart-svg {
+  display: block;
+  width: 100%;
+  min-width: 600px;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: #d7ecfa;
+  stroke-width: 1;
+}
+
+.chart-axis,
+.chart-x-label,
+.chart-legend text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.chart-title {
+  fill: #123c69;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.chart-student-line {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-student-point {
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.chart-average-line {
+  stroke: var(--orange);
+  stroke-width: 4;
+  stroke-dasharray: 10 7;
+  stroke-linecap: round;
 }

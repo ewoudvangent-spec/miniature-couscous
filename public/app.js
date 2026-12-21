@@ -206,6 +206,55 @@ function studentOptions(selectedId, groupId = null) {
     }).join('');
 }
 
+function lineChartSvg(report) {
+  const students = [...report.students].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  const valid = students.map((item, index) => ({ item, index })).filter(({ item }) => item.score !== null && item.score !== undefined);
+  if (!valid.length) return '<p class="muted">Nog geen scores om te tonen.</p>';
+  const width = 900;
+  const height = 430;
+  const left = 55;
+  const right = 25;
+  const top = 35;
+  const bottom = 115;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const x = (index) => students.length === 1 ? left + plotWidth / 2 : left + (index / (students.length - 1)) * plotWidth;
+  const y = (value) => top + ((5 - Number(value)) / 4) * plotHeight;
+  const grid = [1, 2, 3, 4, 5].map((level) => `
+    <line x1="${left}" y1="${y(level)}" x2="${width - right}" y2="${y(level)}" class="chart-grid"/>
+    <text x="${left - 12}" y="${y(level) + 4}" text-anchor="end" class="chart-axis">${level}</text>`).join('');
+  const points = valid.map(({ item, index }) => {
+    const student = studentById(item.studentId);
+    return { x: x(index), y: y(item.score), name: studentName(student), score: item.score };
+  });
+  const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+  const studentLine = points.length > 1 ? `<path d="${path}" class="chart-student-line"/>` : '';
+  const circles = points.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="6" class="chart-student-point"><title>${escapeHtml(`${point.name}: ${formatDecimal(point.score)}`)}</title></circle>`).join('');
+  const averageLine = report.classAverage !== null && report.classAverage !== undefined
+    ? `<line x1="${left}" y1="${y(report.classAverage)}" x2="${width - right}" y2="${y(report.classAverage)}" class="chart-average-line"/>`
+    : '';
+  const labels = students.map((item, index) => {
+    const student = studentById(item.studentId);
+    const labelX = x(index);
+    const labelY = height - 72;
+    return `<text x="${labelX}" y="${labelY}" transform="rotate(-45 ${labelX} ${labelY})" text-anchor="end" class="chart-x-label">${escapeHtml(student.firstName)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Lijndiagram met leerlingenscores en klasgemiddelde" class="line-chart-svg">
+    <text x="${left}" y="20" class="chart-title">Niveau (1–5)</text>
+    ${grid}
+    ${averageLine}
+    ${studentLine}
+    ${circles}
+    ${labels}
+    <g transform="translate(${left} ${height - 18})" class="chart-legend">
+      <line x1="0" y1="0" x2="28" y2="0" class="chart-student-line"/>
+      <text x="36" y="4">Leerlingen</text>
+      <line x1="150" y1="0" x2="178" y2="0" class="chart-average-line"/>
+      <text x="186" y="4">Klasgemiddelde</text>
+    </g>
+  </svg>`;
+}
+
 function startAssessment() {
   ui.quickGroupId = ui.groupId;
   ensureUi();
@@ -301,24 +350,24 @@ function renderGroupMenu() {
 
 async function renderGroupReport() {
   const group = groupById(ui.groupId);
+  if (!group) {
+    navigate('groups');
+    return;
+  }
   const report = await api(`/api/groups/${encodeURIComponent(ui.groupId)}/report?line=${encodeURIComponent(ui.groupReportLine)}`);
-  const students = [...report.students].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-  const rows = students.map((item) => {
-    const student = studentById(item.studentId);
-    return reportBarRow(studentName(student), item.score);
-  }).join('');
+  const chartTitle = ui.groupReportLine === 'all' ? 'Totaal bewegingsniveau' : report.selectedLineName;
   app.innerHTML = `
     <section class="card">
       <a href="#group" class="back-link">← ${escapeHtml(group.name)}</a>
       <h2>Groepsrapport</h2>
       <label>Weergave<select id="group-report-line">
-        <option value="all" ${ui.groupReportLine === 'all' ? 'selected' : ''}>Alle leerlijnen</option>
+        <option value="all" ${ui.groupReportLine === 'all' ? 'selected' : ''}>Totaal bewegingsniveau</option>
         ${report.lines.map((line) => `<option value="${escapeHtml(line.lineId)}" ${ui.groupReportLine === line.lineId ? 'selected' : ''}>${escapeHtml(line.lineName)} (gem. ${formatDecimal(line.average)})</option>`).join('')}
       </select></label>
-      <p class="class-summary">${escapeHtml(report.selectedLineName)} · klasgemiddelde: <strong>${formatDecimal(report.classAverage)}</strong></p>
+      <p class="class-summary">${escapeHtml(chartTitle)} · klasgemiddelde: <strong>${formatDecimal(report.classAverage)}</strong></p>
     </section>
     <section class="card">
-      <div class="report-bars">${reportBarRow('Klasgemiddelde', report.classAverage, 'class-average')}${rows}</div>
+      <div class="line-chart">${lineChartSvg(report)}</div>
     </section>`;
   app.querySelector('#group-report-line').addEventListener('change', (event) => {
     ui.groupReportLine = event.target.value;

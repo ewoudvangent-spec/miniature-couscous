@@ -1,6 +1,8 @@
-# Gymgrip
+# CousMetrics
 
-Gymgrip is een lokaal leerlingvolgsysteem voor bewegingsonderwijs op de basisschool. De interface is Nederlandstalig en vereenvoudigd tot groepen, rapporten en instellingen.
+*Elke beweging in kaart.*
+
+CousMetrics is een lokaal leerlingvolgsysteem voor bewegingsonderwijs op de basisschool. De interface is Nederlandstalig en vereenvoudigd tot groepen, rapporten en instellingen.
 
 ## Starten
 
@@ -24,7 +26,7 @@ npm test
 
 - Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**. Bij elke groep staat een aparte knop **Beoordelen** die snel beoordelen opent met die groep al gekozen.
 - Klik op een groep voor het menu met alleen **Groepsrapport** en **Leerlingenrapport**.
-- **Groepsrapport** toont een staafgrafiek met het klasgemiddelde en alle leerlingen. Je kiest tussen alle leerlijnen bij elkaar of één leerlijn.
+- **Groepsrapport** toont een lijndiagram met leerlingenscores en het klasgemiddelde. Je kiest tussen totaalbewegingsniveau (alle leerlijnen bij elkaar) of één leerlijn.
 - **Leerlingenrapport** toont alle leerlingen. Klik op een leerling voor scores per periode, het gemiddelde per leerlijn en het totaal gemiddelde over alle perioden en leerlijnen.
 - **Instellingen** bevat kaderbeheer, feature flags en het schrijven van opdrachten en niveaubeschrijvingen. De knop voor het herstellen van de laatste wijziging is hier zichtbaar.
 
