@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildReport, levelToGrade, setReportOverride } from '../server/domain.js';
+
+function createState() {
+  return {
+    groups: [{ id: 'group-1', name: '5a', build: '5/6', schoolYear: '2025-2026' }],
+    students: [{ id: 'student-1', groupId: 'group-1', firstName: 'Test', lastInitial: 'T' }],
+    assessments: [{
+      id: 'student-1|balanceren|1|2025-2026',
+      studentId: 'student-1',
+      learningLineId: 'balanceren',
+      period: 1,
+      schoolYear: '2025-2026',
+      level: 3,
+      date: '2025-09-01',
+      note: '',
+      createdAt: '2025-09-01T10:00:00.000Z',
+      updatedAt: '2025-09-01T10:00:00.000Z'
+    }],
+    reportSettings: {
+      gradeScale: [
+        { level: 1, grade: 5 },
+        { level: 2, grade: 6 },
+        { level: 3, grade: 7 },
+        { level: 4, grade: 8 },
+        { level: 5, grade: 9 }
+      ],
+      defaultForm: 'both',
+      overrides: []
+    }
+  };
+}
+
+const kader = {
+  builds: ['3/4', '5/6', '7/8'],
+  featureFlags: {},
+  learningLines: [{
+    id: 'balanceren',
+    name: 'Balanceren',
+    assignments: { '5/6': 'Opdracht' },
+    levels: {
+      '5/6': {
+        1: 'Niveau een',
+        2: 'Niveau twee',
+        3: 'Niveau drie',
+        4: 'Niveau vier',
+        5: 'Niveau vijf'
+      }
+    }
+  }]
+};
+
+test('levelToGrade gebruikt de instelbare omrekening', () => {
+  const scale = [
+    { level: 1, grade: 4.5 },
+    { level: 2, grade: 5.5 },
+    { level: 3, grade: 6.5 }
+  ];
+  assert.equal(levelToGrade(3, scale), 6.5);
+  assert.equal(levelToGrade(5, scale), null);
+});
+
+test('een rapport blijft standaard verborgen', () => {
+  const state = createState();
+  const report = buildReport(state, kader, 'student-1', '2025-09-15');
+  assert.equal(report.visible, false);
+  assert.equal(report.lines, undefined);
+});
+
+test('een rapport wordt zichtbaar nadat de docent het beschikbaar zet', () => {
+  const state = createState();
+  setReportOverride(state, {
+    targetType: 'student',
+    targetId: 'student-1',
+    available: true,
+    availableDate: null,
+    form: 'both'
+  });
+  const report = buildReport(state, kader, 'student-1', '2025-09-15');
+  assert.equal(report.visible, true);
+  assert.equal(report.overallGrade, 7);
+  assert.equal(report.lines[0].description, 'Niveau drie');
+});
+
+test('een toekomstige beschikbaarheidsdatum houdt het rapport verborgen', () => {
+  const state = createState();
+  setReportOverride(state, {
+    targetType: 'group',
+    targetId: 'group-1',
+    available: true,
+    availableDate: '2025-10-01',
+    form: 'levels'
+  });
+  assert.equal(buildReport(state, kader, 'student-1', '2025-09-15').visible, false);
+  assert.equal(buildReport(state, kader, 'student-1', '2025-10-01').visible, true);
+});

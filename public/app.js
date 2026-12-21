@@ -1,0 +1,716 @@
+const views = [
+  { id: 'overview', label: 'Groepsoverzicht' },
+  { id: 'quick', label: 'Snel beoordelen' },
+  { id: 'student', label: 'Leerling' },
+  { id: 'framework', label: 'Kader beheren' },
+  { id: 'reports', label: 'Rapporten' },
+  { id: 'io', label: 'Import & export' }
+];
+
+const ui = {
+  groupId: null,
+  period: 1,
+  quickGroupId: null,
+  quickPeriod: 1,
+  quickLineId: null,
+  studentId: null,
+  frameworkPeriod: 1,
+  frameworkLineId: null,
+  frameworkBuild: '3/4',
+  reportGroupId: null,
+  reportStudentId: null
+};
+
+const app = document.querySelector('#app');
+const nav = document.querySelector('#main-nav');
+const undoButton = document.querySelector('#undo-button');
+const toast = document.querySelector('#toast');
+let data = null;
+let currentView = 'overview';
+let toastTimer = null;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function todayInput() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function studentName(student) {
+  return `${student.firstName} ${student.lastInitial}.`;
+}
+
+function groupById(groupId) {
+  return data.state.groups.find((group) => group.id === groupId) || null;
+}
+
+function studentById(studentId) {
+  return data.state.students.find((student) => student.id === studentId) || null;
+}
+
+function studentsForGroup(groupId) {
+  return data.state.students.filter((student) => student.groupId === groupId);
+}
+
+function lineById(lineId) {
+  return data.kader.learningLines.find((line) => line.id === lineId) || null;
+}
+
+function enabledLines() {
+  return data.kader.learningLines.filter((line) => !line.flag || data.kader.featureFlags[line.flag] === true);
+}
+
+function trackedLineIds(period) {
+  return data.kader.periodConfig[String(period)] || [];
+}
+
+function trackedLines(period) {
+  return trackedLineIds(period).map(lineById).filter((line) => line && enabledLines().some((item) => item.id === line.id));
+}
+
+function sortedAssessments(studentId) {
+  return data.state.assessments
+    .filter((assessment) => assessment.studentId === studentId)
+    .sort((a, b) => a.schoolYear.localeCompare(b.schoolYear) || a.period - b.period || a.date.localeCompare(b.date));
+}
+
+function latestFor(studentId, learningLineId, period, schoolYear) {
+  const matches = data.state.assessments.filter((assessment) =>
+    assessment.studentId === studentId &&
+    assessment.learningLineId === learningLineId &&
+    assessment.period === Number(period) &&
+    assessment.schoolYear === schoolYear
+  );
+  matches.sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+  return matches.at(-1) || null;
+}
+
+function reportAccess(student) {
+  const overrides = data.state.reportSettings.overrides || [];
+  const override = overrides.find((item) => item.targetType === 'student' && item.targetId === student.id) ||
+    overrides.find((item) => item.targetType === 'group' && item.targetId === student.groupId) || null;
+  const availableDate = override?.availableDate || null;
+  return {
+    available: override?.available === true,
+    availableDate,
+    visible: override?.available === true && (!availableDate || availableDate <= todayInput()),
+    form: override?.form || data.state.reportSettings.defaultForm || 'both',
+    isStudentOverride: override?.targetType === 'student'
+  };
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || 'Er ging iets mis.');
+  return payload;
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('visible'), 4500);
+}
+
+function ensureUi() {
+  if (!groupById(ui.groupId)) ui.groupId = data.state.groups[0]?.id || null;
+  if (!groupById(ui.quickGroupId)) ui.quickGroupId = data.state.groups[0]?.id || null;
+  if (!studentById(ui.studentId)) ui.studentId = data.state.students[0]?.id || null;
+  if (!groupById(ui.reportGroupId)) ui.reportGroupId = data.state.groups[0]?.id || null;
+  const reportStudents = studentsForGroup(ui.reportGroupId);
+  if (!reportStudents.some((student) => student.id === ui.reportStudentId)) {
+    ui.reportStudentId = reportStudents[0]?.id || null;
+  }
+  if (!lineById(ui.quickLineId) || !trackedLineIds(ui.quickPeriod).includes(ui.quickLineId)) {
+    ui.quickLineId = trackedLineIds(ui.quickPeriod)[0] || null;
+  }
+  if (!lineById(ui.frameworkLineId)) ui.frameworkLineId = data.kader.learningLines[0]?.id || null;
+  if (!data.kader.builds.includes(ui.frameworkBuild)) ui.frameworkBuild = data.kader.builds[0];
+}
+
+async function refresh() {
+  data = await api('/api/bootstrap');
+  undoButton.disabled = !data.canUndo;
+  ensureUi();
+}
+
+function renderNav() {
+  nav.innerHTML = views.map((view) =>
+    `<button type="button" class="${view.id === currentView ? 'active' : ''}" data-view="${view.id}">${view.label}</button>`
+  ).join('');
+  nav.querySelectorAll('button').forEach((button) => {
+    button.addEventListener('click', () => navigate(button.dataset.view));
+  });
+}
+
+function navigate(viewId) {
+  if (location.hash === `#${viewId}`) {
+    currentView = viewId;
+    renderCurrentView();
+  } else {
+    location.hash = viewId;
+  }
+}
+
+function groupOptions(selectedId) {
+  return data.state.groups.map((group) =>
+    `<option value="${escapeHtml(group.id)}" ${group.id === selectedId ? 'selected' : ''}>${escapeHtml(group.name)} (${escapeHtml(group.build)})</option>`
+  ).join('');
+}
+
+function periodOptions(selected) {
+  return data.kader.periods.map((period) =>
+    `<option value="${period}" ${Number(selected) === period ? 'selected' : ''}>Periode ${period}</option>`
+  ).join('');
+}
+
+function studentOptions(selectedId, groupId = null) {
+  return data.state.students
+    .filter((student) => !groupId || student.groupId === groupId)
+    .map((student) => {
+      const group = groupById(student.groupId);
+      return `<option value="${escapeHtml(student.id)}" ${student.id === selectedId ? 'selected' : ''}>${escapeHtml(`${group?.name || ''} – ${studentName(student)}`)}</option>`;
+    }).join('');
+}
+
+function renderOverview() {
+  const group = groupById(ui.groupId);
+  const lines = trackedLines(ui.period);
+  const students = studentsForGroup(ui.groupId);
+  const rows = students.map((student) => {
+    const cells = lines.map((line) => {
+      const assessment = latestFor(student.id, line.id, ui.period, group.schoolYear);
+      return `<td>${assessment ? `<span class="level-badge">${assessment.level}</span>` : '<span class="muted">–</span>'}</td>`;
+    }).join('');
+    return `<tr><td>${escapeHtml(studentName(student))}</td>${cells}</tr>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="card">
+      <h2>Groepsoverzicht</h2>
+      <div class="filters">
+        <label>Groep<select id="overview-group">${groupOptions(ui.groupId)}</select></label>
+        <label>Periode<select id="overview-period">${periodOptions(ui.period)}</select></label>
+      </div>
+    </section>
+    <section class="card">
+      <h3>${escapeHtml(group?.name || '')} · periode ${ui.period}</h3>
+      ${students.length && lines.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Leerling</th>${lines.map((line) => `<th>${escapeHtml(line.name)}</th>`).join('')}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>` : '<p class="muted">Geen leerlingen of gevolgde leerlijnen.</p>'}
+      <p class="muted">Getoond wordt het niveau in de gekozen periode en het schooljaar van de groep.</p>
+    </section>`;
+  app.querySelector('#overview-group').addEventListener('change', (event) => {
+    ui.groupId = event.target.value;
+    renderOverview();
+  });
+  app.querySelector('#overview-period').addEventListener('change', (event) => {
+    ui.period = Number(event.target.value);
+    renderOverview();
+  });
+}
+
+function renderQuickAssess() {
+  const group = groupById(ui.quickGroupId);
+  const line = lineById(ui.quickLineId);
+  const lines = trackedLines(ui.quickPeriod);
+  if (!group || !line) {
+    app.innerHTML = '<div class="card error">Kies een groep, periode en gevolgde leerlijn.</div>';
+    return;
+  }
+  const schoolYear = group.schoolYear;
+  const students = studentsForGroup(ui.quickGroupId);
+  const levelDescriptions = [1, 2, 3, 4, 5].map((level) =>
+    `<li><strong>${level}:</strong> ${escapeHtml(line.levels?.[group.build]?.[level] || 'Nog niet ingevuld.')}</li>`
+  ).join('');
+  const rows = students.map((student) => {
+    const assessment = latestFor(student.id, line.id, ui.quickPeriod, schoolYear);
+    const buttons = [1, 2, 3, 4, 5].map((level) =>
+      `<button type="button" class="level-button ${assessment?.level === level ? 'active' : ''}" data-student="${escapeHtml(student.id)}" data-level="${level}" aria-label="Niveau ${level} voor ${escapeHtml(studentName(student))}">${level}</button>`
+    ).join('');
+    return `
+      <div class="student-row">
+        <div>
+          <div class="student-name">${escapeHtml(studentName(student))}</div>
+          ${assessment?.note ? `<div class="note-preview">Opmerking: ${escapeHtml(assessment.note)}</div>` : ''}
+          <div class="row-actions"><button type="button" class="secondary note-button" data-student="${escapeHtml(student.id)}">Opmerking</button></div>
+        </div>
+        <div class="level-buttons">${buttons}</div>
+      </div>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="card">
+      <h2>Snel beoordelen</h2>
+      <div class="filters">
+        <label>Groep<select id="quick-group">${groupOptions(ui.quickGroupId)}</select></label>
+        <label>Periode<select id="quick-period">${periodOptions(ui.quickPeriod)}</select></label>
+        <label>Leerlijn<select id="quick-line">${lines.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === line.id ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('')}</select></label>
+      </div>
+      <details class="level-help">
+        <summary>Niveaubeschrijvingen en opdracht</summary>
+        <p><strong>Opdracht (${escapeHtml(group.build)}):</strong> ${escapeHtml(line.assignments?.[group.build] || 'Nog niet ingevuld.')}</p>
+        <ol>${levelDescriptions}</ol>
+      </details>
+      <p class="muted">Eén tik op 1 t/m 5 slaat direct op. De gemarkeerde knop is het laatst opgeslagen niveau.</p>
+    </section>
+    <section class="student-list">${rows || '<p class="muted">Geen leerlingen in deze groep.</p>'}</section>`;
+  app.querySelector('#quick-group').addEventListener('change', (event) => {
+    ui.quickGroupId = event.target.value;
+    renderQuickAssess();
+  });
+  app.querySelector('#quick-period').addEventListener('change', (event) => {
+    ui.quickPeriod = Number(event.target.value);
+    ui.quickLineId = trackedLineIds(ui.quickPeriod)[0] || null;
+    renderQuickAssess();
+  });
+  app.querySelector('#quick-line').addEventListener('change', (event) => {
+    ui.quickLineId = event.target.value;
+    renderQuickAssess();
+  });
+  app.querySelectorAll('.level-button').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const studentId = button.dataset.student;
+      const existing = latestFor(studentId, line.id, ui.quickPeriod, schoolYear);
+      try {
+        await api('/api/assessments', {
+          method: 'PUT',
+          body: JSON.stringify({
+            studentId,
+            learningLineId: line.id,
+            period: ui.quickPeriod,
+            schoolYear,
+            level: Number(button.dataset.level),
+            date: existing?.date || todayInput(),
+            note: existing?.note || ''
+          })
+        });
+        await refresh();
+        showToast('Niveau direct opgeslagen. Je kunt de wijziging herstellen.');
+        renderQuickAssess();
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+  });
+  app.querySelectorAll('.note-button').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const studentId = button.dataset.student;
+      const existing = latestFor(studentId, line.id, ui.quickPeriod, schoolYear);
+      if (!existing) {
+        showToast('Kies eerst een niveau voordat je een opmerking toevoegt.');
+        return;
+      }
+      const note = window.prompt('Opmerking (optioneel)', existing.note || '');
+      if (note === null) return;
+      try {
+        await api('/api/assessments', {
+          method: 'PUT',
+          body: JSON.stringify({
+            studentId,
+            learningLineId: line.id,
+            period: ui.quickPeriod,
+            schoolYear,
+            level: existing.level,
+            date: existing.date,
+            note
+          })
+        });
+        await refresh();
+        showToast('Opmerking opgeslagen.');
+        renderQuickAssess();
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+  });
+}
+
+function renderStudent() {
+  const student = studentById(ui.studentId);
+  const cards = enabledLines().map((line) => {
+    const assessments = sortedAssessments(ui.studentId).filter((assessment) => assessment.learningLineId === line.id);
+    const bars = assessments.map((assessment) => `
+      <div class="bar-item">
+        <div class="bar-value">${assessment.level}</div>
+        <div class="bar-track"><div class="bar-fill" style="height:${assessment.level * 20}%"></div></div>
+        <div class="bar-label">P${assessment.period}<br>${escapeHtml(assessment.schoolYear)}</div>
+      </div>`).join('');
+    return `
+      <section class="card">
+        <h3>${escapeHtml(line.name)}</h3>
+        ${assessments.length ? `<div class="chart">${bars}</div>` : '<p class="muted">Nog geen beoordelingen.</p>'}
+      </section>`;
+  }).join('');
+  app.innerHTML = `
+    <section class="card no-print">
+      <h2>Ontwikkeling leerling</h2>
+      <label>Leerling<select id="student-select">${studentOptions(ui.studentId)}</select></label>
+    </section>
+    <h2>${escapeHtml(student ? studentName(student) : '')}</h2>
+    ${cards}`;
+  app.querySelector('#student-select').addEventListener('change', (event) => {
+    ui.studentId = event.target.value;
+    renderStudent();
+  });
+}
+
+function renderFramework() {
+  const tracked = trackedLineIds(ui.frameworkPeriod);
+  const checks = enabledLines().map((line) =>
+    `<label class="checkbox-label"><input type="checkbox" value="${escapeHtml(line.id)}" ${tracked.includes(line.id) ? 'checked' : ''}> ${escapeHtml(line.name)}</label>`
+  ).join('');
+  const flagged = data.kader.learningLines.filter((line) => line.flag);
+  const flagChecks = flagged.map((line) =>
+    `<label class="checkbox-label"><input type="checkbox" data-flag="${escapeHtml(line.flag)}" ${data.kader.featureFlags[line.flag] ? 'checked' : ''}> ${escapeHtml(line.name)}</label>`
+  ).join('');
+  const line = lineById(ui.frameworkLineId);
+  const build = ui.frameworkBuild;
+  const levelFields = [1, 2, 3, 4, 5].map((level) =>
+    `<label>Niveau ${level}<textarea data-level="${level}">${escapeHtml(line?.levels?.[build]?.[level] || '')}</textarea></label>`
+  ).join('');
+  app.innerHTML = `
+    <section class="card">
+      <h2>Kader beheren</h2>
+      <label>Periode<select id="framework-period">${periodOptions(ui.frameworkPeriod)}</select></label>
+      <fieldset>
+        <legend>Gevolgde leerlijnen (2 of 3)</legend>
+        ${checks}
+      </fieldset>
+      <button type="button" id="save-period" class="primary">Periodieke leerlijnen opslaan</button>
+    </section>
+    <section class="card">
+      <h3>Extra leerlijnen · feature flags</h3>
+      <p class="muted">Standaard uit. Zet een flag aan om de leerlijn beschikbaar te maken.</p>
+      ${flagChecks}
+    </section>
+    <section class="card">
+      <h3>Opdrachten en niveaubeschrijvingen</h3>
+      <div class="filters">
+        <label>Leerlijn<select id="framework-line">${data.kader.learningLines.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === line?.id ? 'selected' : ''}>${escapeHtml(item.name)}${item.flag && !data.kader.featureFlags[item.flag] ? ' (uit)' : ''}</option>`).join('')}</select></label>
+        <label>Bouw<select id="framework-build">${data.kader.builds.map((item) => `<option value="${escapeHtml(item)}" ${item === build ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('')}</select></label>
+      </div>
+      <label>Korte opdracht<textarea id="framework-assignment">${escapeHtml(line?.assignments?.[build] || '')}</textarea></label>
+      <div class="form-grid">${levelFields}</div>
+      <button type="button" id="save-line" class="primary">Teksten opslaan</button>
+    </section>`;
+  app.querySelector('#framework-period').addEventListener('change', (event) => {
+    ui.frameworkPeriod = Number(event.target.value);
+    renderFramework();
+  });
+  app.querySelector('#save-period').addEventListener('click', async () => {
+    const learningLineIds = [...app.querySelectorAll('fieldset input:checked')].map((input) => input.value);
+    try {
+      await api('/api/kader/periods', {
+        method: 'PUT',
+        body: JSON.stringify({ period: ui.frameworkPeriod, learningLineIds })
+      });
+      await refresh();
+      showToast('Periodieke leerlijnen opgeslagen.');
+      renderFramework();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  app.querySelectorAll('[data-flag]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const flags = {};
+      app.querySelectorAll('[data-flag]').forEach((item) => {
+        flags[item.dataset.flag] = item.checked;
+      });
+      try {
+        await api('/api/kader/flags', { method: 'PUT', body: JSON.stringify({ flags }) });
+        await refresh();
+        showToast('Feature flags opgeslagen.');
+        renderFramework();
+      } catch (error) {
+        showToast(error.message);
+        renderFramework();
+      }
+    });
+  });
+  app.querySelector('#framework-line').addEventListener('change', (event) => {
+    ui.frameworkLineId = event.target.value;
+    renderFramework();
+  });
+  app.querySelector('#framework-build').addEventListener('change', (event) => {
+    ui.frameworkBuild = event.target.value;
+    renderFramework();
+  });
+  app.querySelector('#save-line').addEventListener('click', async () => {
+    const assignments = Object.fromEntries(data.kader.builds.map((item) => [item, line?.assignments?.[item] || '']));
+    const levels = Object.fromEntries(data.kader.builds.map((item) => [
+      item,
+      Object.fromEntries([1, 2, 3, 4, 5].map((level) => [level, line?.levels?.[item]?.[level] || '']))
+    ]));
+    assignments[build] = app.querySelector('#framework-assignment').value;
+    levels[build] = Object.fromEntries([1, 2, 3, 4, 5].map((level) => [
+      level,
+      app.querySelector(`textarea[data-level="${level}"]`).value
+    ]));
+    try {
+      await api(`/api/kader/lines/${encodeURIComponent(line.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ assignments, levels })
+      });
+      await refresh();
+      showToast('Kaderteksten opgeslagen.');
+      renderFramework();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+}
+
+async function renderReports() {
+  const group = groupById(ui.reportGroupId);
+  const student = studentById(ui.reportStudentId);
+  if (!group || !student) {
+    app.innerHTML = '<div class="card error">Geen groep of leerling beschikbaar.</div>';
+    return;
+  }
+  const report = await api(`/api/reports/${encodeURIComponent(student.id)}`);
+  const access = reportAccess(student);
+  const scale = [...data.state.reportSettings.gradeScale].sort((a, b) => a.level - b.level);
+  const scaleFields = scale.map((entry) =>
+    `<label>Niveau ${entry.level}<input type="number" min="1" max="10" step="0.1" data-grade-level="${entry.level}" value="${entry.grade}"></label>`
+  ).join('');
+  let preview;
+  if (!report.visible) {
+    preview = `
+      <section class="card">
+        <h3>Concept · verborgen</h3>
+        <p>Dit overzicht is standaard verborgen. Zet het per leerling of per groep op beschikbaar om het rapport en de exports te tonen.</p>
+        ${access.availableDate && access.availableDate > todayInput() ? `<p class="muted">De gekozen beschikbaarheidsdatum is ${escapeHtml(access.availableDate)}.</p>` : ''}
+      </section>`;
+  } else {
+    const showLevels = report.form !== 'grade';
+    const showGrades = report.form !== 'levels';
+    const header = `<th>Leerlijn</th>${showLevels ? '<th>Niveau en beschrijving</th>' : ''}${showGrades ? '<th>Cijfer</th>' : ''}`;
+    const rows = report.lines.filter((line) => line.latest).map((line) => `
+      <tr>
+        <td>${escapeHtml(line.lineName)}</td>
+        ${showLevels ? `<td><span class="level-badge">${line.level}</span> ${escapeHtml(line.description)}</td>` : ''}
+        ${showGrades ? `<td>${line.grade ?? '–'}</td>` : ''}
+      </tr>`).join('');
+    preview = `
+      <section class="card report-preview" id="report-preview">
+        <h2>Overzicht ${escapeHtml(studentName(student))}</h2>
+        <p>${escapeHtml(group.name)} · gegenereerd op ${escapeHtml(report.generatedOn)}</p>
+        ${showGrades && report.overallGrade !== null ? `<p class="report-grade">Rapportcijfer: ${report.overallGrade}</p>` : ''}
+        ${rows ? `<div class="table-wrap"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Nog geen beoordelingen om te rapporteren.</p>'}
+        <div class="row-actions no-print">
+          <button type="button" id="print-report" class="primary">Afdrukken</button>
+          <button type="button" id="report-csv" class="secondary">CSV export</button>
+        </div>
+      </section>`;
+  }
+  app.innerHTML = `
+    <section class="card no-print">
+      <h2>Rapporten voor leerlingen</h2>
+      <div class="filters">
+        <label>Groep<select id="report-group">${groupOptions(ui.reportGroupId)}</select></label>
+        <label>Leerling<select id="report-student">${studentOptions(ui.reportStudentId, ui.reportGroupId)}</select></label>
+      </div>
+      <div class="form-grid">
+        <label class="checkbox-label"><input type="checkbox" id="report-available" ${access.available ? 'checked' : ''}> Beschikbaar voor deze leerling</label>
+        <label>Beschikbaar vanaf (optioneel)<input type="date" id="report-date" value="${escapeHtml(access.availableDate || '')}"></label>
+        <label>Vorm<select id="report-form">
+          <option value="grade" ${access.form === 'grade' ? 'selected' : ''}>Alleen cijfer</option>
+          <option value="levels" ${access.form === 'levels' ? 'selected' : ''}>Alleen niveaus</option>
+          <option value="both" ${access.form === 'both' ? 'selected' : ''}>Cijfer en niveaus</option>
+        </select></label>
+      </div>
+      <div class="row-actions">
+        <button type="button" id="save-visibility" class="primary">Instelling leerling opslaan</button>
+        <button type="button" id="group-available" class="secondary">Hele groep beschikbaar</button>
+        <button type="button" id="group-concept" class="secondary">Hele groep concept</button>
+      </div>
+      <p class="muted">Een instelling op leerlingniveau heeft voorrang op de groepsinstelling.</p>
+    </section>
+    <section class="card no-print">
+      <details>
+        <summary>Cijferomrekening en standaardvorm</summary>
+        <div class="form-grid">${scaleFields}</div>
+        <label>Standaardvorm<select id="report-default-form">
+          <option value="grade" ${data.state.reportSettings.defaultForm === 'grade' ? 'selected' : ''}>Alleen cijfer</option>
+          <option value="levels" ${data.state.reportSettings.defaultForm === 'levels' ? 'selected' : ''}>Alleen niveaus</option>
+          <option value="both" ${data.state.reportSettings.defaultForm === 'both' ? 'selected' : ''}>Cijfer en niveaus</option>
+        </select></label>
+        <button type="button" id="save-report-settings" class="primary">Cijferinstellingen opslaan</button>
+      </details>
+    </section>
+    ${preview}`;
+  app.querySelector('#report-group').addEventListener('change', (event) => {
+    ui.reportGroupId = event.target.value;
+    ui.reportStudentId = studentsForGroup(ui.reportGroupId)[0]?.id || null;
+    renderReports();
+  });
+  app.querySelector('#report-student').addEventListener('change', (event) => {
+    ui.reportStudentId = event.target.value;
+    renderReports();
+  });
+  app.querySelector('#save-visibility').addEventListener('click', async () => {
+    try {
+      await api('/api/reports/visibility', {
+        method: 'PUT',
+        body: JSON.stringify({
+          targetType: 'student',
+          targetId: student.id,
+          available: app.querySelector('#report-available').checked,
+          availableDate: app.querySelector('#report-date').value || null,
+          form: app.querySelector('#report-form').value
+        })
+      });
+      await refresh();
+      showToast('Rapportinstelling opgeslagen.');
+      renderReports();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  const saveGroup = async (available) => {
+    try {
+      await api('/api/reports/visibility', {
+        method: 'PUT',
+        body: JSON.stringify({
+          targetType: 'group',
+          targetId: group.id,
+          available,
+          availableDate: app.querySelector('#report-date').value || null,
+          form: app.querySelector('#report-form').value
+        })
+      });
+      await refresh();
+      showToast(available ? 'Groep op beschikbaar gezet.' : 'Groep op concept gezet.');
+      renderReports();
+    } catch (error) {
+      showToast(error.message);
+    }
+  };
+  app.querySelector('#group-available').addEventListener('click', () => saveGroup(true));
+  app.querySelector('#group-concept').addEventListener('click', () => saveGroup(false));
+  app.querySelector('#save-report-settings').addEventListener('click', async () => {
+    const gradeScale = scale.map((entry) => ({
+      level: entry.level,
+      grade: Number(app.querySelector(`input[data-grade-level="${entry.level}"]`).value)
+    }));
+    try {
+      await api('/api/reports/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ gradeScale, defaultForm: app.querySelector('#report-default-form').value })
+      });
+      await refresh();
+      showToast('Cijferinstellingen opgeslagen.');
+      renderReports();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  const printButton = app.querySelector('#print-report');
+  if (printButton) printButton.addEventListener('click', () => window.print());
+  const csvButton = app.querySelector('#report-csv');
+  if (csvButton) csvButton.addEventListener('click', () => {
+    window.location.href = `/api/reports/${encodeURIComponent(student.id)}/csv`;
+  });
+}
+
+function renderImportExport() {
+  app.innerHTML = `
+    <section class="card">
+      <h2>Leerlingen importeren</h2>
+      <p>CSV-formaat: <code>voornaam;achternaam_initial</code>, bijvoorbeeld <code>Noah;J</code>. Een kopregel is optioneel. Komma is ook toegestaan.</p>
+      <div class="filters">
+        <label>Groep<select id="import-group">${groupOptions(ui.groupId)}</select></label>
+        <label>CSV-bestand<input type="file" id="import-file" accept=".csv,text/csv"></label>
+      </div>
+      <button type="button" id="import-students" class="primary">Leerlingen importeren</button>
+    </section>
+    <section class="card">
+      <h2>Beoordelingen exporteren</h2>
+      <p>Exporteer alle assessments als CSV met schooljaar, groep, leerling, leerlijn, periode, niveau, datum en opmerking.</p>
+      <button type="button" id="export-assessments" class="primary">Alle assessments als CSV</button>
+    </section>`;
+  app.querySelector('#import-group').addEventListener('change', (event) => {
+    ui.groupId = event.target.value;
+  });
+  app.querySelector('#import-students').addEventListener('click', async () => {
+    const file = app.querySelector('#import-file').files[0];
+    if (!file) {
+      showToast('Kies eerst een CSV-bestand.');
+      return;
+    }
+    try {
+      const csv = await file.text();
+      const result = await api('/api/students/import', {
+        method: 'POST',
+        body: JSON.stringify({ groupId: ui.groupId, csv })
+      });
+      await refresh();
+      showToast(`Geïmporteerd: ${result.imported}. Overgeslagen duplicaten: ${result.skipped}.${result.errors.length ? ` ${result.errors[0]}` : ''}`);
+      renderImportExport();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  app.querySelector('#export-assessments').addEventListener('click', () => {
+    window.location.href = '/api/assessments/export';
+  });
+}
+
+async function renderCurrentView() {
+  renderNav();
+  app.innerHTML = '<p>Laden…</p>';
+  try {
+    if (currentView === 'overview') renderOverview();
+    if (currentView === 'quick') renderQuickAssess();
+    if (currentView === 'student') renderStudent();
+    if (currentView === 'framework') renderFramework();
+    if (currentView === 'reports') await renderReports();
+    if (currentView === 'io') renderImportExport();
+  } catch (error) {
+    app.innerHTML = `<div class="card error">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+async function init() {
+  const initialView = location.hash.slice(1);
+  if (views.some((view) => view.id === initialView)) currentView = initialView;
+  undoButton.addEventListener('click', async () => {
+    try {
+      data = await api('/api/undo', { method: 'POST' });
+      undoButton.disabled = !data.canUndo;
+      ensureUi();
+      showToast('Laatste wijziging hersteld.');
+      await renderCurrentView();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const view = location.hash.slice(1);
+    if (views.some((item) => item.id === view)) {
+      currentView = view;
+      renderCurrentView();
+    }
+  });
+  await refresh();
+  await renderCurrentView();
+}
+
+init().catch((error) => {
+  app.innerHTML = `<div class="card error">${escapeHtml(error.message)}</div>`;
+});
