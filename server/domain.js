@@ -34,6 +34,20 @@ export function getStudentsForGroup(state, groupId) {
   return state.students.filter((student) => student.groupId === groupId);
 }
 
+export function deleteGroup(state, groupId) {
+  const group = getGroup(state, groupId);
+  if (!group) return false;
+  const studentIds = new Set(getStudentsForGroup(state, groupId).map((student) => student.id));
+  state.groups = state.groups.filter((item) => item.id !== groupId);
+  state.students = state.students.filter((student) => student.groupId !== groupId);
+  state.assessments = state.assessments.filter((assessment) => !studentIds.has(assessment.studentId));
+  state.reportSettings.overrides = state.reportSettings.overrides.filter((override) =>
+    !(override.targetType === 'group' && override.targetId === groupId) &&
+    !(override.targetType === 'student' && studentIds.has(override.targetId))
+  );
+  return true;
+}
+
 export function getLevelDescription(line, build, level) {
   return line?.levels?.[build]?.[String(level)] || '';
 }

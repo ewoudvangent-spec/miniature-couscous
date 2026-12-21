@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGroupOverview, buildGroupReport, buildReport, buildStudentProgress, levelToGrade, setReportOverride } from '../server/domain.js';
+import { buildGroupOverview, buildGroupReport, buildReport, buildStudentProgress, deleteGroup, levelToGrade, setReportOverride } from '../server/domain.js';
 
 function createState() {
   return {
@@ -167,4 +167,26 @@ test('groeps- en leerlingenrapporten berekenen scores en gemiddelden', () => {
   assert.deepEqual(progress.lines[0].periods.map((period) => period.level), [4, 2, null, null]);
   assert.equal(progress.lines[0].average, 3);
   assert.equal(progress.overallAverage, 3);
+});
+
+test('een groep verwijderen haalt gekoppelde gegevens weg', () => {
+  const state = createState();
+  state.groups.push({ id: 'group-2', name: '6b', build: '5/6', schoolYear: '2025-2026' });
+  state.students.push({ id: 'student-2', groupId: 'group-2', firstName: 'Blijft', lastInitial: 'B' });
+  state.assessments.push({ ...state.assessments[0], id: 'student-2|balanceren|1|2025-2026', studentId: 'student-2' });
+  state.reportSettings.overrides.push(
+    { targetType: 'group', targetId: 'group-1' },
+    { targetType: 'student', targetId: 'student-1' },
+    { targetType: 'group', targetId: 'group-2' },
+    { targetType: 'student', targetId: 'student-2' }
+  );
+  assert.equal(deleteGroup(state, 'group-1'), true);
+  assert.equal(state.groups.length, 1);
+  assert.equal(state.groups[0].id, 'group-2');
+  assert.equal(state.students.length, 1);
+  assert.equal(state.students[0].id, 'student-2');
+  assert.equal(state.assessments.length, 1);
+  assert.equal(state.assessments[0].studentId, 'student-2');
+  assert.deepEqual(state.reportSettings.overrides.map((override) => override.targetId), ['group-2', 'student-2']);
+  assert.equal(deleteGroup(state, 'group-1'), false);
 });

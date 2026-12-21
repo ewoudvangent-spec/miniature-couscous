@@ -264,7 +264,7 @@ function startAssessment() {
 function renderGroups() {
   const groups = data.state.groups.map((group) => {
     const count = studentsForGroup(group.id).length;
-    return `<div class="group-card"><button type="button" class="group-open" data-group="${escapeHtml(group.id)}"><strong>${escapeHtml(group.name)}</strong><span>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</span><span>${count} leerlingen</span></button><button type="button" class="secondary assess-group" data-group="${escapeHtml(group.id)}">Beoordelen</button></div>`;
+    return `<div class="group-card"><button type="button" class="group-open" data-group="${escapeHtml(group.id)}"><strong>${escapeHtml(group.name)}</strong><span>${escapeHtml(group.build)} · ${escapeHtml(group.schoolYear)}</span><span>${count} leerlingen</span></button><button type="button" class="secondary assess-group" data-group="${escapeHtml(group.id)}">Beoordelen</button><button type="button" class="danger delete-group" data-group="${escapeHtml(group.id)}">Verwijderen</button></div>`;
   }).join('');
   app.innerHTML = `
     <section class="card">
@@ -301,6 +301,23 @@ function renderGroups() {
     button.addEventListener('click', () => {
       ui.groupId = button.dataset.group;
       startAssessment();
+    });
+  });
+  app.querySelectorAll('.delete-group').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const group = groupById(button.dataset.group);
+      if (!group) return;
+      const confirmed = window.confirm(`Weet je zeker dat je groep ${group.name} wilt verwijderen? Ook de leerlingen, assessments en rapportinstellingen van deze groep worden verwijderd.`);
+      if (!confirmed) return;
+      try {
+        await api(`/api/groups/${encodeURIComponent(group.id)}`, { method: 'DELETE' });
+        if (ui.groupId === group.id) ui.groupId = null;
+        await refresh();
+        showToast(`Groep ${group.name} verwijderd. Je kunt dit herstellen via Instellingen.`);
+        renderGroups();
+      } catch (error) {
+        showToast(error.message);
+      }
     });
   });
   app.querySelector('#open-settings').addEventListener('click', () => navigate('settings'));

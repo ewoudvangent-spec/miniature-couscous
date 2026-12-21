@@ -8,6 +8,7 @@ import {
   buildGroupReport,
   buildReport,
   buildStudentProgress,
+  deleteGroup,
   getEnabledLines,
   getGroup,
   getLine,
@@ -133,6 +134,14 @@ async function handleApi(req, res, storage, url) {
   }
   if (method === 'GET' && pathname === '/api/bootstrap') {
     sendJson(res, 200, bootstrap(storage));
+    return;
+  }
+  const groupDeleteMatch = pathname.match(/^\/api\/groups\/([^/]+)$/);
+  if (method === 'DELETE' && groupDeleteMatch) {
+    const groupId = decodeURIComponent(groupDeleteMatch[1]);
+    if (!getGroup(storage.data, groupId)) throw httpError(404, 'Groep niet gevonden.');
+    storage.updateData((state) => deleteGroup(state, groupId));
+    sendJson(res, 200, { ok: true });
     return;
   }
   const groupReportMatch = pathname.match(/^\/api\/groups\/([^/]+)\/report$/);

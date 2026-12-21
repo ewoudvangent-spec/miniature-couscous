@@ -24,7 +24,7 @@ npm test
 
 ## Vereenvoudigde navigatie
 
-- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**. Bij elke groep staat een aparte knop **Beoordelen** die snel beoordelen opent met die groep al gekozen.
+- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**. Bij elke groep staan aparte knoppen **Beoordelen** en **Verwijderen**. Beoordelen opent snel beoordelen met die groep al gekozen. Verwijderen vraagt om bevestiging en verwijdert ook de leerlingen, assessments en rapportinstellingen van die groep; via **Herstel laatste wijziging** kun je dit terugdraaien.
 - Klik op een groep voor het menu met alleen **Groepsrapport** en **Leerlingenrapport**.
 - **Groepsrapport** toont een lijndiagram met leerlingenscores en het klasgemiddelde. Je kiest tussen totaalbewegingsniveau (alle leerlijnen bij elkaar) of één leerlijn.
 - **Leerlingenrapport** toont alle leerlingen. Klik op een leerling voor scores per periode, het gemiddelde per leerlijn en het totaal gemiddelde over alle perioden en leerlijnen.
