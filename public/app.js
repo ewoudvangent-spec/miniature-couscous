@@ -1,3 +1,9 @@
+import { api, downloadAssessmentsCsv, downloadReportCsv } from './offline-api.js';
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+
 const views = [
   { id: 'groups', label: 'Groepen' },
   { id: 'settings', label: 'Instellingen' },
@@ -128,16 +134,6 @@ function reportAccess(student) {
     form: override?.form || data.state.reportSettings.defaultForm || 'both',
     isStudentOverride: override?.targetType === 'student'
   };
-}
-
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'Er ging iets mis.');
-  return payload;
 }
 
 function showToast(message) {
@@ -888,7 +884,7 @@ async function renderReports() {
   if (printButton) printButton.addEventListener('click', () => window.print());
   const csvButton = app.querySelector('#report-csv');
   if (csvButton) csvButton.addEventListener('click', () => {
-    window.location.href = `/api/reports/${encodeURIComponent(student.id)}/csv`;
+    downloadReportCsv(student.id);
   });
 }
 
@@ -931,7 +927,7 @@ function renderImportExport() {
     }
   });
   app.querySelector('#export-assessments').addEventListener('click', () => {
-    window.location.href = '/api/assessments/export';
+    downloadAssessmentsCsv();
   });
 }
 

@@ -1,0 +1,132 @@
+{
+  "periods": [1, 2, 3, 4],
+  "builds": ["3/4", "5/6", "7/8"],
+  "periodConfig": {
+    "1": ["balanceren", "lijnbal", "ringzwaaien"],
+    "2": ["balanceren", "steunzwaaien"],
+    "3": ["balanceren", "springen", "opbouwend-teambal"],
+    "4": ["balanceren", "lijnbal"]
+  },
+  "featureFlags": {
+    "werkhouding": false,
+    "samenBewegen": false,
+    "bewegenEnRegelen": false
+  },
+  "learningLines": [
+    {
+      "id": "balanceren",
+      "name": "Balanceren",
+      "assignments": {
+        "3/4": "De leerling loopt omhoog over een omgekeerde bank die aan een trapeze hangt, op ongeveer 70 cm hoogte.",
+        "5/6": "Dezelfde opdracht, de bank hangt schuin en op ongeveer 160 cm hoogte.",
+        "7/8": "De leerling loopt over een bank op hoogte met twee ophangpunten, met een lichte zwaaibeweging."
+      },
+      "levels": {
+        "3/4": {
+          "1": "Kan alleen met hulp omhoog lopen.",
+          "2": "Kan vrijwel zonder hulp omhoog lopen.",
+          "3": "Loopt zonder balansverstoringen omhoog.",
+          "4": "Loopt in tempo omhoog.",
+          "5": "Loopt in tempo omhoog en kan verschillende trucjes in balans uitvoeren."
+        },
+        "5/6": {
+          "1": "Kan alleen met hulp omhoog lopen.",
+          "2": "Kan vrijwel zonder hulp omhoog lopen.",
+          "3": "Loopt zonder balansverstoringen omhoog.",
+          "4": "Loopt in tempo omhoog.",
+          "5": "Loopt in tempo omhoog en kan verschillende trucjes in balans uitvoeren."
+        },
+        "7/8": {
+          "1": "Kan alleen met hulp omhoog lopen.",
+          "2": "Kan vrijwel zonder hulp omhoog lopen.",
+          "3": "Loopt zonder balansverstoringen omhoog.",
+          "4": "Loopt in tempo omhoog.",
+          "5": "Loopt in tempo omhoog en kan verschillende trucjes in balans uitvoeren."
+        }
+      }
+    },
+    {
+      "id": "lijnbal",
+      "name": "Lijnbal",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "ringzwaaien",
+      "name": "Ringzwaaien",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "steunzwaaien",
+      "name": "Steunzwaaien",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "springen",
+      "name": "Springen",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "opbouwend-teambal",
+      "name": "Opbouwend teambal",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "werkhouding",
+      "name": "Werkhouding",
+      "flag": "werkhouding",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "samen-bewegen",
+      "name": "Samen bewegen",
+      "flag": "samenBewegen",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    },
+    {
+      "id": "bewegen-en-regelen",
+      "name": "Bewegen en regelen",
+      "flag": "bewegenEnRegelen",
+      "assignments": { "3/4": "", "5/6": "", "7/8": "" },
+      "levels": {
+        "3/4": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "5/6": { "1": "", "2": "", "3": "", "4": "", "5": "" },
+        "7/8": { "1": "", "2": "", "3": "", "4": "", "5": "" }
+      }
+    }
+  ]
+}

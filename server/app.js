@@ -24,12 +24,24 @@ const staticFiles = new Map([
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
   ['/app.js', 'app.js'],
-  ['/styles.css', 'styles.css']
+  ['/offline-api.js', 'offline-api.js'],
+  ['/domain.js', 'domain.js'],
+  ['/csv.js', 'csv.js'],
+  ['/seed.js', 'seed.js'],
+  ['/styles.css', 'styles.css'],
+  ['/kader.json', 'kader.json'],
+  ['/data.json', 'data.json'],
+  ['/manifest.webmanifest', 'manifest.webmanifest'],
+  ['/icon.svg', 'icon.svg'],
+  ['/sw.js', 'sw.js']
 ]);
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8'
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml'
 };
 
 function httpError(statusCode, message) {

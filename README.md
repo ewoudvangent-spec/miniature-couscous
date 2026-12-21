@@ -2,19 +2,25 @@
 
 *Elke beweging in kaart.*
 
-CousMetrics is een lokaal leerlingvolgsysteem voor bewegingsonderwijs op de basisschool. De interface is Nederlandstalig en vereenvoudigd tot groepen, rapporten en instellingen.
+CousMetrics is een offline webapp voor bewegingsonderwijs, gemaakt voor telefoon en tablet in portretmodus. De app kan als PWA worden geïnstalleerd en werkt daarna zonder internet. Gegevens blijven lokaal in de browser van het apparaat.
 
-## Starten
+## Offline gebruiken op telefoon of tablet
 
-Vereiste: Node.js 20 of nieuwer. Er zijn geen packages of externe diensten nodig.
+1. Open de app eenmalig via een statische webserver of host in de browser van je telefoon of tablet. Service workers werken via HTTPS of localhost.
+2. Kies in de browser **App installeren** of **Toevoegen aan beginscherm**.
+3. Open CousMetrics daarna via het pictogram op je beginscherm. De app werkt offline.
+
+Er is geen computer of internetverbinding nodig na de eerste installatie. Gegevens worden lokaal opgeslagen in IndexedDB onder de naam `cousmetrics-offline`. Er is geen automatische synchronisatie tussen apparaten; gebruik CSV-export voor back-up of overdracht.
+
+## Lokale ontwikkeling
+
+Vereiste voor de ontwikkelserver: Node.js 20 of nieuwer. Er zijn geen externe packages nodig.
 
 ```bash
 npm start
 ```
 
-Op Windows kun je de app ook starten door dubbel te klikken op `start.bat` in de uitgepakte map.
-
-Open `http://127.0.0.1:3000`. De server bindt standaard alleen aan loopback. Gebruik `PORT=3100 npm start` als poort 3000 al bezet is.
+Open `http://127.0.0.1:3000`. De server serveert de PWA-bestanden uit `public/`. De offline app gebruikt IndexedDB en niet de serverdatabase.
 
 Tests draaien met:
 
@@ -22,53 +28,26 @@ Tests draaien met:
 npm test
 ```
 
-## Vereenvoudigde navigatie
+## Functies
 
-- Het startscherm toont alle groepen, de optie **Nieuwe groep importeren** en de knop **Instellingen**. Bij elke groep staan aparte knoppen **Beoordelen** en **Verwijderen**. Beoordelen opent snel beoordelen met die groep al gekozen. Verwijderen vraagt om bevestiging en verwijdert ook de leerlingen, assessments en rapportinstellingen van die groep; via **Herstel laatste wijziging** kun je dit terugdraaien.
-- Klik op een groep voor het menu met alleen **Groepsrapport** en **Leerlingenrapport**.
-- **Groepsrapport** toont een lijndiagram met leerlingenscores en het klasgemiddelde. Je kiest tussen totaalbewegingsniveau (alle leerlijnen bij elkaar) of één leerlijn.
-- **Leerlingenrapport** toont alle leerlingen. Klik op een leerling voor scores per periode, het gemiddelde per leerlijn en het totaal gemiddelde over alle perioden en leerlijnen.
-- **Instellingen** bevat kaderbeheer, feature flags en het schrijven van opdrachten en niveaubeschrijvingen. De knop voor het herstellen van de laatste wijziging is hier zichtbaar.
+- Startscherm met groepen, **Nieuwe groep importeren** en **Instellingen**.
+- Bij elke groep aparte knoppen **Beoordelen** en **Verwijderen**.
+- **Groepsrapport** als lijndiagram met leerlingenscores en klasgemiddelde, met keuze tussen totaalbewegingsniveau en één leerlijn.
+- **Leerlingenrapport** met scores per periode en gemiddelden.
+- **Instellingen** voor kader, feature flags en niveaubeschrijvingen, plus herstellen van de laatste wijziging.
+- Portraitoptimalisatie met één kolom, grote knoppen en een schaalbaar lijndiagram.
 
-De groepsrapporten gebruiken alle perioden in het schooljaar van de groep. Gemiddelden worden afgerond op één decimaal. Assessments zonder niveau tellen niet mee.
+## Structuur van de offline app
 
-## Voorbeeldgegevens
+- `public/index.html`: app-shell en PWA-koppelingen.
+- `public/app.js`: interface en navigatie.
+- `public/offline-api.js`: lokale API op IndexedDB.
+- `public/domain.js`, `public/csv.js`, `public/seed.js`: gedeelde domeinlogica, CSV en startgegevens.
+- `public/kader.json`, `public/data.json`: startbestanden die bij de eerste start worden geladen.
+- `public/sw.js`: service worker voor offline caching.
+- `public/manifest.webmanifest`, `public/icon.svg`: installeerbare app en CM-logo.
+- `public/styles.css`: lichtblauwe huisstijl, oranje knoppen en portraitlayout.
 
-Bij de eerste start worden twee groepen (`4a` en `5a`) met elk tien verzonnen leerlingen aangemaakt. Balanceren in periode 1 bevat voorbeeldbeoordelingen. Alle namen zijn fictief.
+## Tests
 
-## Nieuwe groep importeren
-
-Op het startscherm kun je een groep importeren met:
-
-- groepnaam;
-- bouw (`3/4`, `5/6` of `7/8`);
-- schooljaar;
-- optioneel een CSV-bestand met leerlingen.
-
-CSV-kolommen: `voornaam;achternaam_initial`, bijvoorbeeld `Noah;J`. Een kopregel is optioneel. Duplicaten binnen de groep worden overgeslagen.
-
-## Structuur van de code
-
-- `kader.json`: kaderinhoud, periodieke leerlijnen, bouwniveaus en feature flags.
-- `server/domain.js`: domeinlogica voor assessments, groepsrapporten, leerlingenrapporten, cijfers en rapportzichtbaarheid.
-- `server/storage.js`: lokale JSON-opslag en herstel van laatste wijzigingen.
-- `server/app.js`: lokale HTTP-API en statische bestanden.
-- `server/csv.js`: CSV-import en -export.
-- `server/seed.js`: fictieve startgegevens.
-- `public/`: de vereenvoudigde responsive interface.
-- `data/data.json`: groepen, leerlingen, assessments en rapportinstellingen.
-- `data/history.json`: tot 20 herstelpunten.
-
-## Gemaakte keuzes
-
-- Dependency-vrije Node.js-server met een eenvoudige JavaScript-interface in plaats van Vite en React.
-- Lokale JSON-opslag; leerlinggegevens verlaten het apparaat niet.
-- De zichtbare interface is vereenvoudigd tot groepen, rapporten en instellingen. De assessment-API en lokale gegevens blijven behouden voor latere uitbreiding.
-- Er is geen inlog. De API is apart van interface en opslag gestructureerd, zodat later authenticatie kan worden toegevoegd.
-- Extra leerlijnen Werkhouding, Samen bewegen en Bewegen en regelen hebben een feature flag in `kader.json` en staan standaard uit.
-
-## Kader aanpassen
-
-Open **Instellingen** om per periode 2 of 3 leerlijnen te kiezen en opdrachten en niveaubeschrijvingen per bouw te bewerken. Je kunt ook `kader.json` direct bewerken en de server herstarten.
-
-Per periode staat in `periodConfig` een array met 2 of 3 leerlijn-IDs. Per leerlijn en bouw staan `assignments` en vijf niveaubeschrijvingen in `levels`.
+`npm test` omvat tests voor domeinlogica, rapporten, groep verwijderen en de aanwezigheid van alle offline PWA-assets en het portretmanifest.

@@ -581,6 +581,73 @@ details[open] summary {
   }
 }
 
+@media (orientation: portrait) and (max-width: 1000px) {
+  .app-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .brand {
+    gap: 0.6rem;
+  }
+
+  .logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    font-size: 1.4rem;
+  }
+
+  .app-header h1 {
+    font-size: 1.5rem;
+  }
+
+  #app {
+    padding: 0.75rem 1rem 2rem;
+  }
+
+  .group-grid,
+  .student-report-list,
+  .menu-buttons,
+  .form-grid,
+  .filters,
+  .student-row {
+    grid-template-columns: 1fr;
+  }
+
+  .group-card {
+    min-height: auto;
+  }
+
+  .menu-buttons button {
+    min-height: 60px;
+  }
+
+  .level-buttons {
+    gap: 0.25rem;
+  }
+
+  .level-button {
+    min-height: 52px;
+    font-size: 1.1rem;
+  }
+
+  .line-chart {
+    overflow-x: visible;
+  }
+
+  .line-chart-svg {
+    min-width: 0;
+  }
+
+  .auth-card {
+    margin: 1rem auto;
+  }
+
+  table {
+    min-width: 520px;
+  }
+}
+
 @media print {
   body {
     background: #fff;
