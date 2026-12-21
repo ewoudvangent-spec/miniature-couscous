@@ -1,0 +1,406 @@
+{
+  "groups": [
+    {
+      "id": "group-4a",
+      "name": "4a",
+      "build": "3/4",
+      "schoolYear": "2026-2027"
+    },
+    {
+      "id": "group-5a",
+      "name": "5a",
+      "build": "5/6",
+      "schoolYear": "2026-2027"
+    }
+  ],
+  "students": [
+    {
+      "id": "student-group-4a-1",
+      "groupId": "group-4a",
+      "firstName": "Noah",
+      "lastInitial": "J"
+    },
+    {
+      "id": "student-group-4a-2",
+      "groupId": "group-4a",
+      "firstName": "Luke",
+      "lastInitial": "V"
+    },
+    {
+      "id": "student-group-4a-3",
+      "groupId": "group-4a",
+      "firstName": "Saar",
+      "lastInitial": "M"
+    },
+    {
+      "id": "student-group-4a-4",
+      "groupId": "group-4a",
+      "firstName": "Finn",
+      "lastInitial": "D"
+    },
+    {
+      "id": "student-group-4a-5",
+      "groupId": "group-4a",
+      "firstName": "Julia",
+      "lastInitial": "B"
+    },
+    {
+      "id": "student-group-4a-6",
+      "groupId": "group-4a",
+      "firstName": "Sem",
+      "lastInitial": "K"
+    },
+    {
+      "id": "student-group-4a-7",
+      "groupId": "group-4a",
+      "firstName": "Noor",
+      "lastInitial": "H"
+    },
+    {
+      "id": "student-group-4a-8",
+      "groupId": "group-4a",
+      "firstName": "Bram",
+      "lastInitial": "P"
+    },
+    {
+      "id": "student-group-4a-9",
+      "groupId": "group-4a",
+      "firstName": "Evi",
+      "lastInitial": "S"
+    },
+    {
+      "id": "student-group-4a-10",
+      "groupId": "group-4a",
+      "firstName": "Daan",
+      "lastInitial": "W"
+    },
+    {
+      "id": "student-group-5a-1",
+      "groupId": "group-5a",
+      "firstName": "Lucas",
+      "lastInitial": "T"
+    },
+    {
+      "id": "student-group-5a-2",
+      "groupId": "group-5a",
+      "firstName": "Mila",
+      "lastInitial": "R"
+    },
+    {
+      "id": "student-group-5a-3",
+      "groupId": "group-5a",
+      "firstName": "Thijs",
+      "lastInitial": "C"
+    },
+    {
+      "id": "student-group-5a-4",
+      "groupId": "group-5a",
+      "firstName": "Anna",
+      "lastInitial": "V"
+    },
+    {
+      "id": "student-group-5a-5",
+      "groupId": "group-5a",
+      "firstName": "Mats",
+      "lastInitial": "L"
+    },
+    {
+      "id": "student-group-5a-6",
+      "groupId": "group-5a",
+      "firstName": "Fien",
+      "lastInitial": "G"
+    },
+    {
+      "id": "student-group-5a-7",
+      "groupId": "group-5a",
+      "firstName": "Jesse",
+      "lastInitial": "N"
+    },
+    {
+      "id": "student-group-5a-8",
+      "groupId": "group-5a",
+      "firstName": "Lotte",
+      "lastInitial": "E"
+    },
+    {
+      "id": "student-group-5a-9",
+      "groupId": "group-5a",
+      "firstName": "Ruben",
+      "lastInitial": "A"
+    },
+    {
+      "id": "student-group-5a-10",
+      "groupId": "group-5a",
+      "firstName": "Isa",
+      "lastInitial": "O"
+    }
+  ],
+  "assessments": [
+    {
+      "id": "student-group-4a-1|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-1",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 1,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-2|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-2",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 2,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-3|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-3",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 3,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-4|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-4",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 4,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-5|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-5",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 5,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-6|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-6",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 1,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-7|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-7",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 2,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-8|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-8",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 3,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-9|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-9",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 4,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-4a-10|balanceren|1|2026-2027",
+      "studentId": "student-group-4a-10",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 5,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-1|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-1",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 1,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-2|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-2",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 2,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-3|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-3",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 3,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-4|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-4",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 4,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-5|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-5",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 5,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-6|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-6",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 1,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-7|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-7",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 2,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-8|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-8",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 3,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-9|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-9",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 4,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    },
+    {
+      "id": "student-group-5a-10|balanceren|1|2026-2027",
+      "studentId": "student-group-5a-10",
+      "learningLineId": "balanceren",
+      "period": 1,
+      "schoolYear": "2026-2027",
+      "level": 5,
+      "date": "2026-12-21",
+      "note": "",
+      "createdAt": "2026-12-21T10:24:14.105Z",
+      "updatedAt": "2026-12-21T10:24:14.105Z"
+    }
+  ],
+  "reportSettings": {
+    "gradeScale": [
+      {
+        "level": 1,
+        "grade": 5
+      },
+      {
+        "level": 2,
+        "grade": 6
+      },
+      {
+        "level": 3,
+        "grade": 7
+      },
+      {
+        "level": 4,
+        "grade": 8
+      },
+      {
+        "level": 5,
+        "grade": 9
+      }
+    ],
+    "defaultForm": "both",
+    "overrides": []
+  }
+}

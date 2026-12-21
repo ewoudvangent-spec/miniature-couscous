@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f97316">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <title>CousMetrics</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">CM</div>
+        <div>
+          <h1>CousMetrics</h1>
+          <p>Elke beweging in kaart.</p>
+        </div>
+      </div>
+      <button id="undo-button" class="secondary" type="button" disabled hidden>Herstel laatste wijziging</button>
+    </header>
+    <nav id="main-nav" aria-label="Hoofdmenu" hidden></nav>
+    <main id="app"><p>Laden…</p></main>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
