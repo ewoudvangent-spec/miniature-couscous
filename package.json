@@ -1,0 +1,14 @@
+{
+  "name": "cousmetrics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lokaal leerlingvolgsysteem voor bewegingsonderwijs",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
